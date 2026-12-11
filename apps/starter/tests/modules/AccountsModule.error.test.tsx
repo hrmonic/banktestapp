@@ -1,5 +1,5 @@
 /**
- * Test du chemin d'erreur : quand listAccounts rejette, la liste affiche
+ * Test du chemin d'erreur : quand le registre rejette, la liste affiche
  * un message d'erreur et un bouton Réessayer (audit qualité code).
  */
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
@@ -10,7 +10,7 @@ import { ConfigProvider } from '../../src/lib/config/ConfigContext';
 import { testClientConfig } from '../testConfig';
 
 vi.mock('../../src/lib/adapters/accountsAdapter', () => ({
-  listAccounts: vi.fn().mockRejectedValue(new Error('Réseau indisponible')),
+  getAccountsPage: vi.fn().mockRejectedValue(new Error('Réseau indisponible')),
   getAccountById: vi.fn().mockResolvedValue(null),
 }));
 
@@ -38,6 +38,8 @@ describe('accounts module – chemin erreur liste', () => {
       },
       { timeout: 4000 }
     );
-    expect(screen.getByText(/Réseau indisponible/i)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Impossible de charger/i
+    );
   });
 });

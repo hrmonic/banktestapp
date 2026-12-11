@@ -27,6 +27,9 @@ export const moduleConfigSchema = z
     enabled: z.boolean().optional(),
     /** Sous-fonctionnalités (ex: export CSV, approbation en masse) */
     exportEnabled: z.boolean().optional(),
+    workspaceQueryEnabled: z.boolean().optional(),
+    statusChangeEnabled: z.boolean().optional(),
+    accountActivityEnabled: z.boolean().optional(),
   })
   .passthrough();
 

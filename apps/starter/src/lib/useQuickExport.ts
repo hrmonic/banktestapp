@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { accountCsv } from '../modules/accounts/accountPresentation';
 import { useApiClient } from './api/useApiClient';
 import type { ClientConfig } from './config/clientConfig';
 import { listAccounts } from './adapters/accountsAdapter';
@@ -28,6 +30,7 @@ export function useQuickExport(
   modulePaths: readonly string[]
 ) {
   const api = useApiClient();
+  const { t } = useTranslation();
   const running = useRef<AbortController | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -47,27 +50,7 @@ export function useQuickExport(
       if (template.module === 'accounts') {
         const accounts = await listAccounts(api, { limit: 200 }, signal);
         signal.throwIfAborted();
-        const header = csvLine([
-          'ID',
-          'Titulaire',
-          'IBAN',
-          'Type',
-          'Statut',
-          'Solde',
-          'Devise',
-        ]);
-        const rows = accounts.map((a) =>
-          csvLine([
-            a.id,
-            a.holder,
-            a.iban,
-            a.type,
-            a.status,
-            a.balance,
-            a.currency,
-          ])
-        );
-        downloadBlob('comptes-reunion.csv', [header, ...rows].join('\r\n'));
+        downloadBlob('comptes-reunion.csv', accountCsv(accounts, t));
       } else if (template.module === 'audit') {
         const events = await listAuditEvents(api, { limit: 200 }, signal);
         signal.throwIfAborted();

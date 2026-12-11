@@ -37,6 +37,7 @@ en maintenant la séparation avec la logique métier côté serveur.
 
 - **Espaces modulaires :** dashboard, comptes, transactions, validations,
   utilisateurs et rôles, rapports et audit.
+- **Gestion des comptes.** Registre filtrable et paginé, exports avec IBAN masqué, fiche avec opérations et simulation d’ouverture, de suspension et de réactivation. [Voir le parcours](docs/fr/modules/comptes.md).
 - **Personnalisation :** thèmes et modules activés selon le client.
 - **Configuration validée :** vérification des paramètres par Zod.
 - **Navigation selon les rôles :** menus et routes filtrés par permissions.

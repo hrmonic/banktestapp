@@ -35,6 +35,7 @@ to a specific banking backend.
 
 - **Modular workspaces:** dashboard, accounts, transactions, approvals,
   users and roles, reports, and audit screens.
+- **Account management.** Filter and page through the register, review balances and recent activity, export masked IBANs, and simulate account opening, suspension and reactivation. [See the demo workflow](docs/fr/modules/comptes.md).
 - **Configurable branding:** client-specific themes and module selection.
 - **Validated settings:** Zod checks the client configuration on startup.
 - **Role-aware navigation:** routes and menus depend on configured permissions.
