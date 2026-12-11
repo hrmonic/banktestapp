@@ -16,7 +16,9 @@ test('login et accès au dashboard (admin par défaut)', async ({ page }) => {
   await page.getByLabel(/mot de passe/i).fill('password');
   await page.getByRole('button', { name: /se connecter/i }).click();
 
-  await expect(page.getByText(/dashboard/i)).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Tableau de bord', exact: true })
+  ).toBeVisible();
 });
 
 test('navigation entre modules activés pour un admin', async ({ page }) => {
@@ -30,7 +32,10 @@ test('navigation entre modules activés pour un admin', async ({ page }) => {
   await page.getByRole('button', { name: /se connecter/i }).click();
 
   // Accès au module Transactions via la sidebar
-  await page.getByRole('link', { name: /transactions/i }).click();
+  await page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('link', { name: 'Transactions', exact: true })
+    .click();
   await expect(
     page.getByRole('heading', { name: /historique des transactions/i })
   ).toBeVisible();
@@ -50,9 +55,11 @@ test('un utilisateur sans rôle admin ne voit pas Users & Roles', async ({
   await page.getByLabel(/mot de passe/i).fill('password');
   await page.getByRole('button', { name: /se connecter/i }).click();
 
-  await expect(page.getByText(/dashboard/i)).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Tableau de bord', exact: true })
+  ).toBeVisible();
   // Le lien Users & Roles ne doit pas être présent pour un user standard
-  await expect(page.getByRole('link', { name: /users & roles/i })).toHaveCount(
-    0
-  );
+  await expect(
+    page.getByRole('link', { name: 'Utilisateurs et rôles', exact: true })
+  ).toHaveCount(0);
 });

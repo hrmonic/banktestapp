@@ -44,13 +44,22 @@ const DEFAULT_DATA: DashboardData = {
 export function useDashboardData(api: ApiClient | null = null): {
   data: DashboardData;
   loadError: string | null;
-  loadData: () => () => void;
+  isLoading: boolean;
+  loadData: () => void;
 } {
   const [data, setData] = useState<DashboardData>(DEFAULT_DATA);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
-  const loadData = useCallback((): (() => void) => {
+  const loadData = useCallback(
+    () => setAttempt((previous) => previous + 1),
+    []
+  );
+
+  useEffect(() => {
     setLoadError(null);
+    setIsLoading(true);
     let cancelled = false;
     (async () => {
       try {
@@ -90,16 +99,14 @@ export function useDashboardData(api: ApiClient | null = null): {
               : 'Erreur lors du chargement du tableau de bord.'
           );
         }
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, [api, attempt]);
 
-  useEffect(() => {
-    return loadData();
-  }, [loadData]);
-
-  return { data, loadError, loadData };
+  return { data, loadError, isLoading, loadData };
 }

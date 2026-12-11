@@ -1,29 +1,34 @@
 /**
- * Indicateur de tendance (flèche + pourcentage), vert si positif et rouge si négatif.
+ * La flèche indique la direction, et la couleur signale l’évolution favorable.
  */
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 type TrendIndicatorProps = {
   value: number;
   label?: string;
+  lowerIsBetter?: boolean;
 };
 
 export function TrendIndicator({
   value,
-  label = 'vs période précédente',
+  label,
+  lowerIsBetter = false,
 }: TrendIndicatorProps): React.ReactElement {
-  const isPositive = value >= 0;
-  const color = isPositive ? 'text-green-600' : 'text-red-600';
-  const bgColor = isPositive ? 'bg-green-50' : 'bg-red-50';
-  const arrow = isPositive ? '↑' : '↓';
+  const { t, i18n } = useTranslation();
+  const favorable = lowerIsBetter ? value < 0 : value > 0;
+  const tone =
+    value === 0 ? 'neutral' : favorable ? 'favorable' : 'unfavorable';
+  const delta = new Intl.NumberFormat(i18n.resolvedLanguage ?? 'fr-FR', {
+    style: 'percent',
+    signDisplay: 'exceptZero',
+    maximumFractionDigits: 1,
+  }).format(value / 100);
 
   return (
-    <div
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${bgColor} ${color}`}
-    >
-      <span>{arrow}</span>
-      <span className="font-medium">{Math.abs(value).toFixed(1)}%</span>
-      <span className="text-slate-500">{label}</span>
+    <div className="bank-trend" data-tone={tone}>
+      <strong>{delta}</strong>
+      <span>{label ?? t('dashboard.trendPeriod')}</span>
     </div>
   );
 }
