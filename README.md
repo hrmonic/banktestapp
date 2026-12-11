@@ -1,72 +1,28 @@
-![Modular BankUI Studio banner](docs/assets/project-hero.svg)
-
 # Modular BankUI Studio
 
-**A modular React and TypeScript frontend for banking back-office workflows.**
+A configurable React and TypeScript frontend for banking back-office teams. The workspace brings account servicing, transactions, approvals, and audit views into a shared interface with light and dark themes.
 
-[Français](README.fr.md) · [Features](#features) ·
-[Quick start](#quick-start) · [Architecture](#architecture) ·
-[Security](#security-and-limitations) · [FAQ](#frequently-asked-questions)
+[Open the live demo](https://hrmonic.github.io/banktestapp/) · [Lire en français](README.fr.md) · [Integration guide](docs/en/enterprise-integration-guide.md)
 
-[Live demo](https://hrmonic.github.io/banktestapp/) ·
-[Delivery and verification](docs/delivery.md) · [Security policy](SECURITY.md)
-
-[![Source license](https://img.shields.io/badge/license-custom%20terms-64748b)](LICENSE)
 [![CI](https://github.com/hrmonic/banktestapp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hrmonic/banktestapp/actions/workflows/ci.yml)
-![Stack](https://img.shields.io/badge/stack-React%20%2F%20TypeScript-475569)
+[![Source license](https://img.shields.io/badge/license-custom%20terms-64748b)](LICENSE)
 
-> **Frontend only.** This is a reference implementation of modular
-> back-office interfaces, not a banking backend or a certified banking system.
-> Production use requires properly secured APIs and an independent assessment.
+![Dark-mode account register with search, status, account-type and currency filters](docs/assets/bankui-register.webp)
 
-## Overview
+## Try the account workflow
 
-Modular BankUI Studio is a configurable frontend for internal banking
-applications. It groups common back-office screens into reusable modules,
-with shared components, role-aware navigation and validated client settings.
+1. Open the demo, choose **Manager d’agence** or **Admin backoffice**, then select **Comptes**.
+2. Search for `ACC-0001`, select **Actif**, and apply the filters. Open the result to see its balance, status, and recent transactions. Use **Afficher l’IBAN** to reveal or copy the number.
+3. Use **Suspendre le compte**, choose a reason, and confirm. Reactivate it from the same screen. Switch to a read-only role to see how the available actions change.
+4. Return to the register. The filters and page are preserved. **Exporter cette page** downloads the visible results as a CSV with masked IBANs. **Ouvrir un compte** creates a fictitious account in the demo tab.
 
-**Who is it for?** Frontend developers, product teams and organizations
-prototyping or integrating financial-services back-office interfaces.
+The public demo runs on fixture data. Account changes in demo mode are scoped to the current browser tab. [Account workflow and permissions](docs/fr/modules/comptes.md)
 
-The goal is to reduce repetitive UI work without tying the presentation layer
-to a specific banking backend.
+![Account detail showing the balance, masked IBAN, recent transactions and status actions](docs/assets/bankui-account.webp)
 
-## Features
+## Run locally
 
-- **Modular workspaces:** dashboard, accounts, transactions, approvals,
-  users and roles, reports, and audit screens.
-- **Account management.** Filter and page through the register, review balances and recent activity, export masked IBANs, and simulate account opening, suspension and reactivation. [See the demo workflow](docs/fr/modules/comptes.md).
-- **Configurable branding:** client-specific themes and module selection.
-- **Validated settings:** Zod checks the client configuration on startup.
-- **Role-aware navigation:** routes and menus depend on configured permissions.
-- **Reusable UI components:** shared layout, cards, controls and lists.
-- **Integration contracts:** documented adapters for external REST APIs.
-- **Testing tools:** Vitest, Playwright and accessibility-oriented checks.
-
-### Example workflow
-
-Choose the modules a team needs, configure the theme and connect the
-frontend adapters to the organization's authenticated APIs. The browser
-provides the interface; the backend remains responsible for business rules
-and access control.
-
-## Architecture
-
-The codebase uses a pnpm workspace:
-
-- `apps/starter/` — React application and module registry.
-- `packages/ui/` — reusable interface components.
-- `docs/` — architecture, security and integration guidance.
-
-**Technology:** React 18, TypeScript, Vite, Zod, Tailwind CSS, DOMPurify,
-Vitest, React Testing Library, Playwright and axe-core.
-
-The project separates interface configuration, navigation, rendering and API
-adapters. It does not include a complete banking backend.
-
-## Quick start
-
-**Requirements.** Node.js 24 LTS and pnpm 9.15.1.
+Use Node.js 24 LTS and pnpm 9.15.1.
 
 ```bash
 git clone https://github.com/hrmonic/banktestapp.git
@@ -75,78 +31,38 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm dev
 ```
 
-Useful development commands:
+Open the URL printed by Vite. The starter can run with demo data without a separate API.
+
+## Architecture and integration
+
+| Location        | Responsibility                                                              |
+| --------------- | --------------------------------------------------------------------------- |
+| `apps/starter/` | Application shell, module registry, client configuration, and REST adapters |
+| `packages/ui/`  | Shared components and layout                                                |
+| `docs/`         | Configuration, integration, accessibility, and delivery guides              |
+
+Client configuration controls branding and module availability. Zod validates it at startup. The workspace includes the dashboard, accounts, transactions, approvals, users and roles, reporting, and audit views.
+
+For integration, the frontend provides permission-aware UI, configuration validation, HTML sanitization, and an OIDC authorization-code flow with PKCE. The integrating backend owns authorization, account eligibility, concurrency, and audit records. The versioned account-status write contract is opt-in. [API contracts](docs/api-contracts.md) · [Security hardening](docs/security-hardening.md) · [Security policy](SECURITY.md)
+
+## Verify changes
 
 ```bash
-pnpm build
-pnpm verify:dist
+pnpm lint
+pnpm format:check
 pnpm typecheck
 pnpm test:coverage
 pnpm test:security
+pnpm build
+pnpm verify:dist
+pnpm exec playwright install
 pnpm test:e2e
 ```
 
-The E2E suite requires the Playwright browsers to be installed.
-A GitHub Pages workflow publishes a frontend demonstration; it does not
-provide a production banking API.
-
-## Security and limitations
-
-The repository includes frontend safeguards such as configuration validation,
-HTML sanitization, session handling, permission-aware UI and security tests.
-
-Keep the following boundaries in mind:
-
-- Client-side permission checks are **not** backend authorization.
-- Financial regulations, identity infrastructure and business logic belong
-  to the integrating service.
-- The project is **not** presented as security-certified or production-ready.
-- The current `pnpm lint` command uses `--fix` and may change source files.
-- Review dependencies and environment-specific settings before deployment.
-
-## Documentation
-
-- [Architecture](docs/architecture.md)
-- [API contracts](docs/api-contracts.md)
-- [Security hardening](docs/security-hardening.md)
-- [Accessibility checklist](docs/ui-accessibility-checklist.md)
-- [Historical project README](docs/README-archive.md)
-
-## Roadmap
-
-- [ ] Add verified screenshots of the application.
-- [ ] Publish a working end-to-end demo with a sample backend.
-- [ ] Separate lint checks from automatic formatting.
-- [ ] Expand tests for external API integration.
-
-## Frequently asked questions
-
-### Does this project contain a banking backend?
-
-No. It is a modular frontend and documents integration boundaries for
-services provided separately.
-
-### Can the interface be customized?
-
-Yes. Client configuration controls branding and which modules are enabled.
-
-### Does the UI role system secure an API?
-
-No. Backend endpoints must enforce permissions independently of the UI.
-
-### Can a company use the code commercially?
-
-Commercial use requires prior written permission under the repository's
-custom license. Review [LICENSE](LICENSE) before reuse.
+GitHub Actions checks code, workflow configuration, locked dependencies, build output, three browser engines, and the container runtime. [Delivery and verification](docs/delivery.md) · [Accessibility checklist](docs/ui-accessibility-checklist.md)
 
 ## License
 
-**Source available under custom terms.** The included license is a modified
-MIT-style license with a commercial-use restriction. It is **not** the
-standard MIT license or an OSI-approved open-source license.
+Source available under the repository’s custom terms. Commercial use requires prior written permission. [License](LICENSE)
 
 Copyright © 2026 Réda Touzani.
-
----
-
-Created and maintained by [Réda Touzani](https://github.com/hrmonic).
