@@ -2,16 +2,20 @@
  * Adaptateur Transactions : démo ou API réelle.
  */
 import type { ApiClient } from '../api/apiClient';
+import { z } from 'zod';
 
-export type TransactionRow = {
-  id: string;
-  date: string;
-  accountId: string;
-  type: string;
-  amount: number;
-  currency: string;
-  status: string;
-};
+const transactionSchema = z.object({
+  id: z.string().min(1),
+  date: z.string().min(1),
+  accountId: z.string().min(1),
+  type: z.string().min(1),
+  amount: z.number(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  status: z.string().min(1),
+});
+
+export type TransactionRow = z.infer<typeof transactionSchema>;
+const transactionsSchema = z.array(transactionSchema);
 
 const DEMO_TRANSACTIONS: TransactionRow[] = [
   {
@@ -82,9 +86,10 @@ export async function listTransactions(
     if (params.page != null) search.set('page', String(params.page));
     if (params.limit != null) search.set('limit', String(params.limit));
     const qs = search.toString();
-    return api.get<TransactionRow[]>(
-      qs ? `/transactions?${qs}` : '/transactions',
-      { signal }
+    return transactionsSchema.parse(
+      await api.get<unknown>(qs ? `/transactions?${qs}` : '/transactions', {
+        signal,
+      })
     );
   }
   await new Promise((r) => setTimeout(r, 250));
