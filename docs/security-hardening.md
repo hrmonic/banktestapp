@@ -24,7 +24,7 @@ Les menus et les guards limitent la présentation du navigateur. Les décisions 
 5. Le stockage de session du navigateur contient seulement l’état temporaire de la transaction OIDC nécessaire à la redirection. Le SDK consomme cet état au retour. Une fois la transaction terminée, les jetons restent en mémoire. Le rechargement complet et l’expiration imposent une nouvelle connexion. La déconnexion retire immédiatement l’identité locale, efface le store et demande la fin de session à l’IdP si elle est disponible auprès de l’émetteur.
 6. Sur un hébergement intégré, ajustez conjointement la politique CSP du document et celle de la passerelle aux origines API et IdP autorisées. Le navigateur applique les deux politiques. Autorisez seulement les origines requises, et vérifiez le retour, le renouvellement de session par reconnexion, la déconnexion et les réponses 401/403 dans un environnement isolé.
 
-La démo exclut ces connexions. Les profils de démo servent à parcourir les données fictives et leur stockage n’est jamais consulté en mode OIDC.
+La démo exclut ces connexions. Les profils de démo servent à parcourir les données fictives et leur stockage n’est jamais consulté en mode OIDC. Le délai d’inactivité du navigateur conserve une échéance absolue pendant le préavis. Il est réévalué quand l’onglet redevient visible. Seule une confirmation avant l’échéance prolonge la session du navigateur. Les délais de l’API et de l’IdP restent indépendants.
 
 ## En-têtes et données
 

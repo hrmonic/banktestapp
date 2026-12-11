@@ -1,20 +1,11 @@
-/**
- * Hook de timeout de session (inactivité).
- * Affiche une modal d'avertissement puis déconnecte si l'utilisateur ne prolonge pas.
- */
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 export type SessionTimeoutConfig = {
-  /** Timeout d'inactivité en minutes avant avertissement */
   idleTimeoutMinutes: number;
-  /** Secondes d'avertissement (countdown) avant déconnexion automatique */
   warningBeforeLogoutSeconds: number;
 };
 
-const DEFAULT_IDLE_MINUTES = 15;
-const DEFAULT_WARNING_SECONDS = 60;
-
-const ACTIVITY_EVENTS = [
+const activityEvents = [
   'mousedown',
   'keydown',
   'scroll',
@@ -22,114 +13,104 @@ const ACTIVITY_EVENTS = [
 ] as const;
 
 export type SessionTimeoutResult = {
-  /** true quand la modal d'avertissement doit être affichée */
   showWarning: boolean;
-  /** Secondes restantes avant déconnexion (pendant le countdown) */
   secondsLeft: number;
-  /** Prolonger la session (ferme la modal et réinitialise le timer) */
   extendSession: () => void;
-  /** Déconnecter immédiatement */
   logout: () => void;
 };
 
 export function useSessionTimeout(
-  config: SessionTimeoutConfig | null | undefined,
+  config: Partial<SessionTimeoutConfig> | null | undefined,
   onLogout: () => void,
   isActive: boolean
 ): SessionTimeoutResult {
-  const idleMinutes = config?.idleTimeoutMinutes ?? DEFAULT_IDLE_MINUTES;
-  const warningSeconds =
-    config?.warningBeforeLogoutSeconds ?? DEFAULT_WARNING_SECONDS;
-
+  const idleMs = (config?.idleTimeoutMinutes ?? 15) * 60_000;
+  const warningMs = (config?.warningBeforeLogoutSeconds ?? 60) * 1000;
   const [showWarning, setShowWarning] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(warningSeconds);
-  const lastActivityRef = useRef<number>(Date.now());
-  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(warningMs / 1000);
+  const warningAtRef = useRef<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkRef = useRef<(() => void) | null>(null);
 
-  const clearIdleTimer = useCallback(() => {
-    if (idleTimerRef.current) {
-      clearTimeout(idleTimerRef.current);
-      idleTimerRef.current = null;
-    }
-  }, []);
-
-  const clearCountdown = useCallback(() => {
-    if (countdownRef.current) {
-      clearInterval(countdownRef.current);
-      countdownRef.current = null;
-    }
+  const clearTimer = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
   }, []);
 
   const logout = useCallback(() => {
-    clearIdleTimer();
-    clearCountdown();
+    if (warningAtRef.current === null) return;
+    warningAtRef.current = null;
+    clearTimer();
     setShowWarning(false);
     onLogout();
-  }, [onLogout, clearIdleTimer, clearCountdown]);
+  }, [clearTimer, onLogout]);
 
   const extendSession = useCallback(() => {
-    clearCountdown();
-    setShowWarning(false);
-    setSecondsLeft(warningSeconds);
-    lastActivityRef.current = Date.now();
-    scheduleIdleCheck();
-  }, [warningSeconds, clearCountdown]);
-
-  const scheduleIdleCheck = useCallback(() => {
-    clearIdleTimer();
-    if (!isActive || idleMinutes <= 0) return;
-    const ms = idleMinutes * 60 * 1000;
-    idleTimerRef.current = setTimeout(() => {
-      idleTimerRef.current = null;
-      setShowWarning(true);
-      setSecondsLeft(warningSeconds);
-      let remaining = warningSeconds;
-      countdownRef.current = setInterval(() => {
-        remaining -= 1;
-        setSecondsLeft(remaining);
-        if (remaining <= 0) {
-          clearCountdown();
-          onLogout();
-        }
-      }, 1000);
-    }, ms);
-  }, [
-    isActive,
-    idleMinutes,
-    warningSeconds,
-    onLogout,
-    clearIdleTimer,
-    clearCountdown,
-  ]);
+    const warningAt = warningAtRef.current;
+    if (warningAt === null) return;
+    const now = Date.now();
+    if (now >= warningAt + warningMs) {
+      logout();
+      return;
+    }
+    warningAtRef.current = now + idleMs;
+    checkRef.current?.();
+  }, [idleMs, warningMs, logout]);
 
   useEffect(() => {
     if (!isActive) return;
+    warningAtRef.current = Date.now() + idleMs;
 
-    const handleActivity = () => {
-      if (showWarning) return;
-      lastActivityRef.current = Date.now();
-      scheduleIdleCheck();
-    };
+    function check() {
+      clearTimer();
+      const warningAt = warningAtRef.current;
+      if (warningAt === null) return;
+      const untilWarning = warningAt - Date.now();
+      if (untilWarning > 0) {
+        setShowWarning(false);
+        timer.current = setTimeout(check, untilWarning);
+        return;
+      }
+      const untilLogout = untilWarning + warningMs;
+      if (untilLogout <= 0) {
+        logout();
+        return;
+      }
+      setShowWarning(true);
+      setSecondsLeft(Math.ceil(untilLogout / 1000));
+      timer.current = setTimeout(check, Math.min(1000, untilLogout));
+    }
 
-    ACTIVITY_EVENTS.forEach((ev) =>
-      window.addEventListener(ev, handleActivity)
+    function onActivity() {
+      const now = Date.now();
+      const warningAt = warningAtRef.current;
+      if (warningAt !== null && now < warningAt) {
+        warningAtRef.current = now + idleMs;
+      }
+      check();
+    }
+
+    checkRef.current = check;
+    activityEvents.forEach((event) =>
+      window.addEventListener(event, onActivity, { passive: true })
     );
-    scheduleIdleCheck();
+    document.addEventListener('visibilitychange', check);
+    check();
     return () => {
-      ACTIVITY_EVENTS.forEach((ev) =>
-        window.removeEventListener(ev, handleActivity)
+      warningAtRef.current = null;
+      checkRef.current = null;
+      activityEvents.forEach((event) =>
+        window.removeEventListener(event, onActivity)
       );
-      clearIdleTimer();
-      clearCountdown();
+      document.removeEventListener('visibilitychange', check);
+      clearTimer();
     };
-  }, [
-    isActive,
-    showWarning,
-    scheduleIdleCheck,
-    clearIdleTimer,
-    clearCountdown,
-  ]);
+  }, [isActive, idleMs, warningMs, clearTimer, logout]);
 
-  return { showWarning, secondsLeft, extendSession, logout };
+  return {
+    showWarning: isActive && showWarning,
+    secondsLeft,
+    extendSession,
+    logout,
+  };
 }

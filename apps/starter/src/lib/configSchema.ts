@@ -61,9 +61,9 @@ export const authSchema = z.object({
 
 export const sessionSchema = z.object({
   /** Timeout d'inactivité en minutes avant avertissement de déconnexion */
-  idleTimeoutMinutes: z.number().int().positive().optional(),
+  idleTimeoutMinutes: z.number().int().positive().max(1440).optional(),
   /** Secondes d'avertissement avant déconnexion automatique (countdown dans la modal) */
-  warningBeforeLogoutSeconds: z.number().int().min(0).optional(),
+  warningBeforeLogoutSeconds: z.number().int().min(0).max(300).optional(),
 });
 
 export const clientConfigSchema = z.object({

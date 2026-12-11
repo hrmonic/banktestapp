@@ -34,7 +34,7 @@ type SessionProviderProps = { children: React.ReactNode };
 export function SessionProvider({
   children,
 }: SessionProviderProps): React.ReactElement {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, mode } = useAuth();
   const [sessionStartedAt, setSessionStartedAt] = useState<Date | null>(null);
   const [lastLoginAt, setLastLoginAt] = useState<Date | null>(null);
   const [lastLoginOrigin, setLastLoginOrigin] = useState<string | null>(null);
@@ -44,6 +44,8 @@ export function SessionProvider({
     if (isAuthenticated && user && !previousAuthenticated.current) {
       previousAuthenticated.current = true;
       const now = new Date();
+      setSessionStartedAt(now);
+      if (mode === 'oidc') return;
       try {
         const prevAt =
           typeof window !== 'undefined'
@@ -62,14 +64,13 @@ export function SessionProvider({
       } catch {
         // ignore storage errors
       }
-      setSessionStartedAt(now);
     } else if (!isAuthenticated) {
       previousAuthenticated.current = false;
       setSessionStartedAt(null);
       setLastLoginAt(null);
       setLastLoginOrigin(null);
     }
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, user, mode]);
 
   const value: SessionContextValue = {
     sessionStartedAt,
