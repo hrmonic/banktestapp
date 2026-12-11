@@ -41,9 +41,28 @@ const DEMO_TRANSACTIONS: TransactionRow[] = [
     currency: 'EUR',
     status: 'Confirmée',
   },
+  {
+    id: 'TRX-004',
+    date: '2026-01-17 14:15',
+    accountId: 'ACC-0001',
+    type: 'Prélèvement',
+    amount: -86.5,
+    currency: 'EUR',
+    status: 'Confirmée',
+  },
+  {
+    id: 'TRX-005',
+    date: '2026-01-16 09:00',
+    accountId: 'ACC-0001',
+    type: 'Virement entrant',
+    amount: 1250,
+    currency: 'EUR',
+    status: 'Confirmée',
+  },
 ];
 
 export type ListTransactionsParams = {
+  accountId?: string;
   status?: string;
   search?: string;
   page?: number;
@@ -52,21 +71,27 @@ export type ListTransactionsParams = {
 
 export async function listTransactions(
   api: ApiClient | null,
-  params: ListTransactionsParams = {}
+  params: ListTransactionsParams = {},
+  signal?: AbortSignal
 ): Promise<TransactionRow[]> {
   if (api) {
     const search = new URLSearchParams();
     if (params.status) search.set('status', params.status);
     if (params.search) search.set('search', params.search);
+    if (params.accountId) search.set('accountId', params.accountId);
     if (params.page != null) search.set('page', String(params.page));
     if (params.limit != null) search.set('limit', String(params.limit));
     const qs = search.toString();
     return api.get<TransactionRow[]>(
-      qs ? `/transactions?${qs}` : '/transactions'
+      qs ? `/transactions?${qs}` : '/transactions',
+      { signal }
     );
   }
   await new Promise((r) => setTimeout(r, 250));
+  signal?.throwIfAborted();
   let list = DEMO_TRANSACTIONS;
+  if (params.accountId)
+    list = list.filter((row) => row.accountId === params.accountId);
   if (params.status) list = list.filter((t) => t.status === params.status);
   if (params.search?.trim()) {
     const s = params.search.toLowerCase();
