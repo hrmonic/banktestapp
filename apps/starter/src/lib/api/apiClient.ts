@@ -101,12 +101,11 @@ export function createApiClient(
 
   async function request<T>(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
-    path: string,
+    url: URL,
     readResponse: ReadResponse<T>,
     options: ApiRequestOptions = {},
     body?: unknown
   ): Promise<T> {
-    const url = getEndpoint(base, path);
     const {
       timeoutMs = config.api.timeout ?? 10_000,
       signal,
@@ -165,14 +164,19 @@ export function createApiClient(
 
   return {
     get: <T>(path: string, options?: ApiRequestOptions) =>
-      request('GET', path, readJson<T>, options),
+      request('GET', getEndpoint(base, path), readJson<T>, options),
     getBlob: (path, options) =>
-      request('GET', path, (response) => response.blob(), options),
+      request(
+        'GET',
+        getEndpoint(base, path),
+        (response) => response.blob(),
+        options
+      ),
     post: <T>(path: string, body: unknown, options?: ApiRequestOptions) =>
-      request('POST', path, readJson<T>, options, body),
+      request('POST', getEndpoint(base, path), readJson<T>, options, body),
     put: <T>(path: string, body: unknown, options?: ApiRequestOptions) =>
-      request('PUT', path, readJson<T>, options, body),
+      request('PUT', getEndpoint(base, path), readJson<T>, options, body),
     delete: <T>(path: string, options?: ApiRequestOptions) =>
-      request('DELETE', path, readJson<T>, options),
+      request('DELETE', getEndpoint(base, path), readJson<T>, options),
   };
 }

@@ -12,6 +12,7 @@
 [Livraison et tests](docs/delivery.md) · [Politique de sécurité](SECURITY.md)
 
 [![Licence personnalisée](https://img.shields.io/badge/licence-conditions%20spécifiques-64748b)](LICENSE)
+[![CI](https://github.com/hrmonic/banktestapp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hrmonic/banktestapp/actions/workflows/ci.yml)
 ![Technologies](https://img.shields.io/badge/stack-React%20%2F%20TypeScript-475569)
 
 > **Frontend uniquement.** Ce projet illustre des interfaces modulaires

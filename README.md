@@ -12,6 +12,7 @@
 [Delivery and verification](docs/delivery.md) · [Security policy](SECURITY.md)
 
 [![Source license](https://img.shields.io/badge/license-custom%20terms-64748b)](LICENSE)
+[![CI](https://github.com/hrmonic/banktestapp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hrmonic/banktestapp/actions/workflows/ci.yml)
 ![Stack](https://img.shields.io/badge/stack-React%20%2F%20TypeScript-475569)
 
 > **Frontend only.** This is a reference implementation of modular

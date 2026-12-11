@@ -16,16 +16,16 @@ Le navigateur ouvre `http://127.0.0.1:5173`. La configuration publique sert uniq
 
 ## Reproduire les contrôles
 
-| Étape                                | Commande                                                                                   | Preuve                                                                                               |
-| ------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Analyse statique                     | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`                                         | Lint non modifiant, format uniforme et TypeScript vérifié                                            |
-| Tests de composants et d’intégration | `pnpm test:coverage`                                                                       | Résultats Vitest et couverture LCOV/HTML                                                             |
-| Vérifications de sécurité ciblées    | `pnpm test:security`                                                                       | Contrôles de profil, configuration, session, rendu et export                                         |
-| Inventaire des dépendances           | `pnpm audit --audit-level=moderate`                                                        | Résultat pour le lockfile réellement installé                                                        |
-| Tests navigateur                     | `pnpm exec playwright install --with-deps`, puis `pnpm test:e2e`                           | Parcours sur Chromium, Firefox et WebKit                                                             |
-| Artefact public                      | `pnpm build`, puis `pnpm verify:dist`                                                      | Ressources relatives, configuration démo et absence de sourcemaps ou de fichiers d’environnement     |
-| Conteneur                            | `docker build --pull -t bankui-ci .`, puis `bash scripts/test-demo-container.sh bankui-ci` | Démarrage en lecture seule et sans capacités Linux, UID non privilégié, santé, headers et ressources |
-| Dépendances du conteneur             | Job `Container runtime and audit`                                                          | Audit Trivy et inventaire CycloneDX                                                                  |
+| Étape                                | Commande                                                                                   | Preuve                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Analyse statique                     | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`                                         | Lint non modifiant, format uniforme et TypeScript vérifié                                                                  |
+| Tests de composants et d’intégration | `pnpm test:coverage`                                                                       | Résultats Vitest et couverture LCOV/HTML                                                                                   |
+| Vérifications de sécurité ciblées    | `pnpm test:security`                                                                       | Contrôles de profil, configuration, session, rendu et export                                                               |
+| Inventaire des dépendances           | `pnpm audit --audit-level=moderate`                                                        | Résultat pour le lockfile réellement installé                                                                              |
+| Tests navigateur                     | `pnpm exec playwright install --with-deps`, puis `pnpm test:e2e`                           | Parcours sur Chromium, Firefox et WebKit                                                                                   |
+| Artefact public                      | `pnpm build`, puis `pnpm verify:dist`                                                      | Ressources relatives, configuration démo et absence de sourcemaps ou de fichiers d’environnement                           |
+| Conteneur                            | `docker build --pull -t bankui-ci .`, puis `bash scripts/test-demo-container.sh bankui-ci` | Tests du serveur Go, démarrage en lecture seule et sans capacités Linux, UID non privilégié, santé, en-têtes et ressources |
+| Dépendances du conteneur             | Job `Container runtime and audit`                                                          | Audit Trivy et inventaire CycloneDX                                                                                        |
 
 En CI, Playwright exécute aussi les scénarios fonctionnels sur le bundle compilé et le routeur de livraison. Les tests de navigateur utilisent des configurations et identités synthétiques. Le rapport de couverture indique les chemins réellement exercés. Les tests d’interface et d’accessibilité automatisés complètent la revue clavier et visuelle.
 
@@ -39,16 +39,16 @@ Pour publier une modification, ouvrir une pull request, examiner les résultats 
 
 ```bash
 docker build --pull -t bankui-demo .
-docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
+docker run --rm --read-only \
   --cap-drop=ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 bankui-demo
 curl --fail http://127.0.0.1:8080/healthz
 ```
 
-Les sondes utilisent `/healthz`. Le conteneur sert le même dossier `dist` que Pages et utilise des images verrouillées par digest. La configuration et les en-têtes sont dans `docker/demo.conf`. Cette image est dédiée aux données fictives. Une version intégrée est construite et prévalidée séparément avec ses en-têtes, sa configuration, son IdP et sa passerelle.
+Les sondes utilisent `/healthz`. Le conteneur sert le même dossier `dist` que Pages. Les deux images de compilation sont verrouillées par digest. L’image d’exécution `scratch` contient uniquement le binaire Go statique et les fichiers publics. Le serveur, ses en-têtes et ses tests sont dans `docker/`. Cette image sert les données fictives. Une version intégrée est construite et prévalidée séparément avec ses en-têtes, sa configuration, son IdP et sa passerelle.
 
 ## Diagnostiquer et revenir en arrière
 
 - **Échec dépendances.** Vérifier l’alerte, mettre à jour le lockfile et rejouer lint, types, audit, tests et build. Conserver le seuil d’audit.
 - **Échec navigateur.** Lire l’artefact de la matrice concernée, reproduire avec sa configuration et vérifier en développement puis sur le build.
-- **Échec du conteneur.** Lire les logs et reprendre le script avec le même digest. Examiner notamment l’UID, le montage `/tmp` et les en-têtes HTTP.
+- **Échec du conteneur.** Lire les logs et reprendre le script avec les mêmes digests. Examiner notamment l’UID, le système de fichiers en lecture seule et les en-têtes HTTP.
 - **Échec de publication.** Vérifier le commit courant et le workflow CI de ce commit. Pour revenir en arrière, rétablir le dernier état validé dans un nouveau commit, puis laisser CI et Pages le publier. Le [guide d’incident](security-incident-playbook.md) couvre les procédures d’escalade.
