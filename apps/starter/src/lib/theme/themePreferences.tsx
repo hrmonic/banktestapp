@@ -8,6 +8,7 @@ import React, {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 
 const STORAGE_KEY = 'banktestapp-theme';
@@ -94,4 +95,26 @@ export function useThemePreferences(): ThemeContextValue {
   if (ctx === undefined)
     throw new Error('useThemePreferences must be used within ThemeProvider');
   return ctx;
+}
+
+const darkQuery = '(prefers-color-scheme: dark)';
+
+function subscribeToSystemTheme(notify: () => void): () => void {
+  const media = window.matchMedia(darkQuery);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+
+function getSystemDark(): boolean {
+  return window.matchMedia(darkQuery).matches;
+}
+
+export function useResolvedDark(): boolean {
+  const { colorScheme } = useThemePreferences();
+  const systemDark = useSyncExternalStore(
+    subscribeToSystemTheme,
+    getSystemDark,
+    () => false
+  );
+  return colorScheme === 'dark' || (colorScheme === 'system' && systemDark);
 }

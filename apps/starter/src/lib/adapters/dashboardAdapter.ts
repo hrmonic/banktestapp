@@ -98,19 +98,22 @@ export async function getBalanceHistory(
   if (api) return api.get<BalanceHistoryPoint[]>('/dashboard/balance-history');
   await new Promise((resolve) => setTimeout(resolve, 200));
   const today = new Date();
-  const days: BalanceHistoryPoint[] = [];
-  for (let i = 6; i >= 0; i--) {
+  const { totalBalance, balanceTrend = 0 } = DEMO_KPIS;
+  const openingBalance = totalBalance / (1 + balanceTrend / 100);
+  const dailyProgress = [0, 0.18, 0.12, 0.46, 0.63, 0.58, 1];
+  return dailyProgress.map((progress, index) => {
     const date = new Date(today);
-    date.setDate(date.getDate() - i);
-    days.push({
+    date.setDate(date.getDate() - (dailyProgress.length - 1 - index));
+    return {
       date: date.toLocaleDateString('fr-FR', {
         weekday: 'short',
         day: 'numeric',
       }),
-      value: 125_000_000 + Math.random() * 1_000_000 - 500_000,
-    });
-  }
-  return days;
+      value: Math.round(
+        openingBalance + (totalBalance - openingBalance) * progress
+      ),
+    };
+  });
 }
 
 /**

@@ -25,7 +25,7 @@ export function ThemeSelector({
     'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-cursor-border dark:bg-transparent dark:text-cursor-text-muted dark:hover:bg-cursor-surface dark:hover:text-cursor-text';
 
   return (
-    <div className="space-y-2">
+    <div className={densityOnly ? 'bank-density' : 'space-y-2'}>
       {!densityOnly && (
         <div>
           <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-cursor-text-muted">
@@ -36,6 +36,7 @@ export function ThemeSelector({
               <button
                 key={value}
                 type="button"
+                aria-pressed={colorScheme === value}
                 onClick={() => setColorScheme(value)}
                 className={`${baseBtn} ${colorScheme === value ? activeBtn : inactiveBtn}`}
               >
@@ -61,8 +62,13 @@ export function ThemeSelector({
             <button
               key={value}
               type="button"
+              aria-pressed={density === value}
               onClick={() => setDensity(value)}
-              className={`${baseBtn} ${density === value ? activeBtn : inactiveBtn}`}
+              className={
+                densityOnly
+                  ? undefined
+                  : `${baseBtn} ${density === value ? activeBtn : inactiveBtn}`
+              }
             >
               {t(
                 `theme.density.${value}`,

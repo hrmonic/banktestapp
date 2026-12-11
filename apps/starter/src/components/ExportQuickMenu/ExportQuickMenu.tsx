@@ -3,6 +3,7 @@
  */
 import React, { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Download } from 'lucide-react';
 import { Button } from '@bank/ui';
 import { useQuickExport } from '../../lib/useQuickExport';
 
@@ -29,13 +30,16 @@ export function ExportQuickMenu(): React.ReactElement {
         type="button"
         variant="secondary"
         size="sm"
+        className="bank-export-trigger"
         onClick={() => setOpen((v) => !v)}
         disabled={loading}
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={t('exportQuick.label')}
+        title={t('exportQuick.label')}
       >
-        {t('exportQuick.label')}
+        <Download size={15} aria-hidden="true" />
+        <span>{t('exportQuick.label')}</span>
       </Button>
       {open && (
         <div

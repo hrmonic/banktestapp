@@ -6,7 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../lib/auth/authProvider';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card } from '@bank/ui';
+import { Button } from '@bank/ui';
 import { PROFILE_IDS } from '../lib/security/profilePermissions';
 import {
   getDemoProfileFromStorage,
@@ -51,16 +51,20 @@ export default function LoginPage(): React.ReactElement {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 flex items-center justify-center">
-      <div className="w-full max-w-md space-y-6 text-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-            {t('login.title')}
-          </h1>
-          <p className="mt-1 text-sm text-gray-600">{t('login.subtitle')}</p>
-        </div>
-
-        <Card className="text-left">
+    <main className="bank-login">
+      <div className="bank-login-layout">
+        <aside className="bank-login-intro">
+          <div className="bank-brand">
+            <span className="bank-brand-mark" aria-hidden="true">
+              B
+            </span>
+            <strong className="bank-brand-name">Modular BankUI Studio</strong>
+          </div>
+          <p>{t('login.brandDescription')}</p>
+        </aside>
+        <div className="bank-login-content">
+          <h1>{t('login.title')}</h1>
+          <p className="bank-body-note">{t('login.subtitle')}</p>
           <p className="sr-only">
             Les champs Email et Mot de passe sont obligatoires.
           </p>
@@ -187,13 +191,8 @@ export default function LoginPage(): React.ReactElement {
               {loading ? t('login.submitting') : t('login.submit')}
             </Button>
           </form>
-        </Card>
-
-        <p className="text-xs text-slate-500">
-          Cette interface est une démo front-end uniquement. Aucun appel réel à
-          un système bancaire n'est effectué.
-        </p>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -15,6 +15,8 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme",
     "densityLabel": "Density",
     "density": {
       "comfortable": "Comfortable",
@@ -37,7 +39,8 @@
     "passwordLabel": "Password",
     "submit": "Sign in",
     "submitting": "Signing in...",
-    "error": "Sign-in failed. Please check your credentials."
+    "error": "Sign-in failed. Please check your credentials.",
+    "brandDescription": "Accounts, transactions and approvals in a workspace tailored to your role."
   },
   "shell": {
     "skipToContent": "Skip to main content",
@@ -45,7 +48,29 @@
     "changeProfileHint": "To change profile: log out then choose another profile on the login page.",
     "demoModeBanner": "Demo mode — sample data only, no impact on a real environment.",
     "sessionActive": "Session active for {{minutes}} min.",
-    "lastLogin": "Last login: {{date}} from {{origin}}."
+    "lastLogin": "Last login: {{date}} from {{origin}}.",
+    "navigation": "Main navigation",
+    "openNavigation": "Open navigation menu",
+    "closeNavigation": "Close menu",
+    "navOperations": "Operations",
+    "navControl": "Reporting and controls",
+    "searchModules": "Find a screen",
+    "modules": {
+      "dashboard": "Dashboard",
+      "accounts": "Accounts",
+      "transactions": "Transactions",
+      "approvals": "Approvals",
+      "reports": "Reports",
+      "users-roles": "Users & Roles",
+      "audit": "Audit log"
+    },
+    "roles": {
+      "agent-agence": "Branch agent",
+      "manager-agence": "Branch manager",
+      "analyste-audit": "Audit analyst",
+      "admin-backoffice": "Administrator",
+      "super-admin": "Super administrator"
+    }
   },
   "accounts": {
     "title": "Account management",
@@ -61,7 +86,23 @@
     "title": "Dashboard",
     "loadError": "Error loading dashboard.",
     "nextActionsTitle": "To do now",
-    "nextActionsSubtitle": "Suggested next action to save time."
+    "nextActionsSubtitle": "Suggested next action to save time.",
+    "intro": "Track key indicators, recent activity and actions that need attention.",
+    "indicators": "Key indicators",
+    "balance": "Total balance",
+    "activeAccounts": "Active accounts",
+    "incidentRate": "Card incident rate",
+    "recentActivity": "Recent activity",
+    "noActivity": "No recent activity.",
+    "transactionsByType": "Transactions by type",
+    "noTransactions": "No transactions are available.",
+    "alerts": "Operational alerts",
+    "noAlerts": "No active alerts.",
+    "unavailable": "Unavailable",
+    "loading": "Loading the dashboard…",
+    "role": "My role",
+    "activityDetails": "View details",
+    "trendPeriod": "vs previous period"
   },
   "transactions": {
     "title": "Transaction history",
