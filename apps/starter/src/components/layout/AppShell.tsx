@@ -33,12 +33,7 @@ import { ExportQuickMenu } from '../ExportQuickMenu/ExportQuickMenu';
 import { ThemeSelector } from '../ThemeSelector';
 import { ThemeToggleIcon } from '../ThemeToggleIcon';
 import { ShortcutHelpModal } from '../ShortcutHelpModal';
-import {
-  useQuickExport,
-  QUICK_EXPORT_ACCOUNTS,
-  QUICK_EXPORT_AUDIT_7D,
-  QUICK_EXPORT_REPORT,
-} from '../../lib/useQuickExport';
+import { useQuickExport } from '../../lib/useQuickExport';
 import { type ClientConfig } from '../../lib/config/clientConfig';
 
 type AppShellProps = {
@@ -200,7 +195,8 @@ export function AppShell({ config }: AppShellProps): React.ReactElement {
     ...item,
     label: t(`shell.modules.${item.to.slice(1)}`, item.label),
   }));
-  const { runAction } = useQuickExport();
+  const modulePaths = navItems.map(({ to }) => to);
+  const exports = useQuickExport(config, modulePaths);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -224,15 +220,13 @@ export function AppShell({ config }: AppShellProps): React.ReactElement {
     return () => wide.removeEventListener('change', onResize);
   }, []);
 
-  const commandPaletteItems = React.useMemo(
-    () => [
-      ...navItems,
-      { to: QUICK_EXPORT_ACCOUNTS, label: t('exportQuick.templateAccounts') },
-      { to: QUICK_EXPORT_AUDIT_7D, label: t('exportQuick.templateAudit7d') },
-      { to: QUICK_EXPORT_REPORT, label: t('exportQuick.templateReport') },
-    ],
-    [navItems, t]
-  );
+  const commandPaletteItems = [
+    ...navItems,
+    ...exports.items.map(({ id, key }) => ({
+      to: id,
+      label: t('exportQuick.' + key),
+    })),
+  ];
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -384,14 +378,19 @@ export function AppShell({ config }: AppShellProps): React.ReactElement {
                 <Search size={16} aria-hidden="true" />
                 <span>{t('shell.searchModules')}</span>
               </button>
-              <ExportQuickMenu />
+              <ExportQuickMenu exports={exports} />
               <ThemeToggleIcon />
             </div>
           </header>
           <DemoModeBanner />
           <main id="main-content" className="bank-main" tabIndex={-1}>
+            {exports.failed && (
+              <p role="alert" className="mb-4 text-error">
+                {t('exportQuick.error')}
+              </p>
+            )}
             <PageLayout>
-              <Outlet context={navItems.map(({ to }) => to)} />
+              <Outlet context={modulePaths} />
             </PageLayout>
           </main>
         </div>
@@ -402,7 +401,7 @@ export function AppShell({ config }: AppShellProps): React.ReactElement {
           items={commandPaletteItems}
           onSelect={(to) => {
             if (to.startsWith('action:')) {
-              runAction(to);
+              void exports.runAction(to);
             } else {
               navigate(to);
             }

@@ -40,7 +40,11 @@
     "submit": "Sign in",
     "submitting": "Signing in...",
     "error": "Sign-in failed. Please check your credentials.",
-    "brandDescription": "Accounts, transactions and approvals in a workspace tailored to your role."
+    "brandDescription": "Accounts, transactions and approvals in a workspace tailored to your role.",
+    "oidcTitle": "Work account sign-in",
+    "oidcSubtitle": "Use your organization's identity provider.",
+    "oidcButton": "Continue to my organization",
+    "oidcError": "Sign-in is unavailable or your role is not authorized. Try again or contact your administrator."
   },
   "shell": {
     "skipToContent": "Skip to main content",
@@ -181,6 +185,7 @@
     "label": "Export for meeting",
     "templateAccounts": "Accounts (current list)",
     "templateAudit7d": "Audit (last 7 days)",
-    "templateReport": "Monthly report (PDF)"
+    "templateReport": "Monthly report (PDF)",
+    "error": "Export failed. Try again from the relevant module."
   }
 }

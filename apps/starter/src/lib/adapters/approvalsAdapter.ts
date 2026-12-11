@@ -37,7 +37,9 @@ export async function approveApproval(
   _reason?: string
 ): Promise<void> {
   if (api) {
-    await api.post(`/approvals/${id}/approve`, { reason: _reason });
+    await api.post(`/approvals/${encodeURIComponent(id)}/approve`, {
+      reason: _reason,
+    });
     return;
   }
   await new Promise((r) => setTimeout(r, 400));
@@ -49,7 +51,9 @@ export async function rejectApproval(
   _reason?: string
 ): Promise<void> {
   if (api) {
-    await api.post(`/approvals/${id}/reject`, { reason: _reason });
+    await api.post(`/approvals/${encodeURIComponent(id)}/reject`, {
+      reason: _reason,
+    });
     return;
   }
   await new Promise((r) => setTimeout(r, 400));

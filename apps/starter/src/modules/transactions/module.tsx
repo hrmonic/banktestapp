@@ -80,7 +80,7 @@ function TransactionsHome() {
       trx.date,
       trx.accountId,
       trx.type,
-      String(trx.amount),
+      trx.amount,
       trx.status,
     ]);
     const content = [csvLine(header), ...rows.map((r) => csvLine(r))].join(

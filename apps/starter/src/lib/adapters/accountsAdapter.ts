@@ -53,7 +53,8 @@ export type ListAccountsParams = {
 
 export async function listAccounts(
   api: ApiClient | null = null,
-  params: ListAccountsParams = {}
+  params: ListAccountsParams = {},
+  signal?: AbortSignal
 ): Promise<Account[]> {
   if (api) {
     const search = new URLSearchParams();
@@ -62,7 +63,7 @@ export async function listAccounts(
     if (params.page != null) search.set('page', String(params.page));
     if (params.limit != null) search.set('limit', String(params.limit));
     const qs = search.toString();
-    return api.get<Account[]>(qs ? `/accounts?${qs}` : '/accounts');
+    return api.get<Account[]>(qs ? `/accounts?${qs}` : '/accounts', { signal });
   }
   await new Promise((resolve) => setTimeout(resolve, 300));
   let list = DEMO_ACCOUNTS;

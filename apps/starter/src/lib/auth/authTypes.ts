@@ -27,4 +27,7 @@ export type AuthContextValue = {
   login: (credentials: unknown) => Promise<void>;
   logout: () => void;
   loading: boolean;
+  mode?: 'oidc';
+  loginFailed?: boolean;
+  getAccessToken?: () => string | null;
 };

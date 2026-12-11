@@ -15,7 +15,7 @@ L’UI est conçue pour :
 - **Tokens en mémoire uniquement** par défaut (pas de stockage long terme).
 - **CSP‑friendly** : compatible avec des politiques CSP strictes.
 - **RBAC** : routes et composants protégés par des guards de rôles/permissions.
-- **Pas de PII dans les logs** : le module `lib/monitoring/logger` expose `logError`, `logBoundaryError` (ErrorBoundary) et `logApiError` (status + path uniquement). Aucun corps de requête, token ni donnée personnelle n’est envoyé. En production, le logger peut être branché sur un service (ex. Sentry) en conservant ces règles.
+- **Journalisation minimale** : les erreurs API n’enregistrent que le statut HTTP. Les messages, jetons et chemins d’objets ne sont pas transmis à un service de journalisation.
 - **Sanitization** de tout contenu riche (par ex. via DOMPurify).
 
 Dans l’app starter :
@@ -60,7 +60,7 @@ L’app starter inclut des **mécanismes réservés à la démo** (marqués en c
 
 En **production**, il faut :
 
-- remplacer l’auth par un flux piloté par un **IDP** (OIDC, SAML) et des tokens ;
+- configurer et valider le flux OIDC avec l’IdP de l’organisation ;
 - faire appliquer le **RBAC côté backend** (chaque appel API doit être autorisé par le serveur) ;
 - assurer l’**audit des actions** côté serveur (pas seulement via le module Audit front).
 

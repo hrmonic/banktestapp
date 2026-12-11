@@ -85,15 +85,7 @@ function AccountsList(): React.ReactElement {
       'Devise',
     ]);
     const rows = accounts.map((a) =>
-      csvLine([
-        a.id,
-        a.holder,
-        a.iban,
-        a.type,
-        a.status,
-        String(a.balance),
-        a.currency,
-      ])
+      csvLine([a.id, a.holder, a.iban, a.type, a.status, a.balance, a.currency])
     );
     downloadBlob('comptes.csv', [header, ...rows].join('\r\n'));
   };

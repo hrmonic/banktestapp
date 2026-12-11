@@ -40,7 +40,11 @@
     "submit": "Se connecter",
     "submitting": "Connexion...",
     "error": "Échec de la connexion. Veuillez vérifier vos identifiants.",
-    "brandDescription": "Comptes, transactions et approbations dans un espace adapté à votre rôle."
+    "brandDescription": "Comptes, transactions et approbations dans un espace adapté à votre rôle.",
+    "oidcTitle": "Connexion professionnelle",
+    "oidcSubtitle": "Utilisez le fournisseur d’identité de votre organisation.",
+    "oidcButton": "Continuer vers mon organisation",
+    "oidcError": "Connexion indisponible ou profil non autorisé. Réessayez ou contactez votre administrateur."
   },
   "shell": {
     "skipToContent": "Aller au contenu principal",
@@ -181,6 +185,7 @@
     "label": "Exporter pour réunion",
     "templateAccounts": "Comptes (liste actuelle)",
     "templateAudit7d": "Audit (7 derniers jours)",
-    "templateReport": "Rapport mensuel (PDF)"
+    "templateReport": "Rapport mensuel (PDF)",
+    "error": "L’export a échoué. Réessayez depuis le module concerné."
   }
 }

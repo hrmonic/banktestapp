@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../lib/auth/authProvider';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Button } from '@bank/ui';
 import { PROFILE_IDS } from '../lib/security/profilePermissions';
 import {
@@ -18,7 +18,8 @@ export type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
 export default function LoginPage(): React.ReactElement {
   const { t } = useTranslation();
-  const { login, loading } = useAuth();
+  const { login, loading, loginFailed, isAuthenticated, mode } = useAuth();
+  const oidc = mode === 'oidc';
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,9 +28,10 @@ export default function LoginPage(): React.ReactElement {
   const [profile, setProfile] = useState('admin-backoffice');
 
   useEffect(() => {
+    if (oidc) return;
     const stored = getDemoProfileFromStorage();
     if (stored) setProfile(stored);
-  }, []);
+  }, [oidc]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,11 +46,38 @@ export default function LoginPage(): React.ReactElement {
       setDemoProfileInStorage(profile);
       await login({ email, password });
       navigate('/');
-    } catch (err) {
-      console.error(err);
+    } catch {
       setError(t('login.error'));
     }
   };
+
+  if (oidc && isAuthenticated) return <Navigate to="/" replace />;
+
+  if (oidc) {
+    return (
+      <main className="bank-login">
+        <section className="bank-panel bank-oidc-login">
+          <h1>{t('login.oidcTitle')}</h1>
+          <p className="bank-body-note mb-4">{t('login.oidcSubtitle')}</p>
+          {(error || loginFailed) && (
+            <p className="mb-4 text-error" role="alert">
+              {t('login.oidcError')}
+            </p>
+          )}
+          <Button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setError(null);
+              void login(undefined).catch(() => setError(t('login.oidcError')));
+            }}
+          >
+            {loading ? t('login.submitting') : t('login.oidcButton')}
+          </Button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="bank-login">

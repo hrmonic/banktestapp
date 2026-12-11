@@ -1,21 +1,17 @@
-# Dockerfile Multi-Stage Sécurisé (Généré par Aegis CI/CD Toolbox)
-FROM node:22-alpine AS builder
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/starter/package.json ./apps/starter/
+COPY packages/ui/package.json ./packages/ui/
+RUN corepack pnpm@9.15.1 install --frozen-lockfile --ignore-scripts
 COPY . .
-RUN npm run build --if-present
+RUN corepack pnpm@9.15.1 build && node scripts/verify-dist.mjs
 
-FROM node:22-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=builder /app/package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
-COPY --from=builder /app/bin ./bin
-RUN chown -R node:node /app
-USER node
-EXPOSE 4177
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget --no-verbose --tries=1 --spider http://localhost:4177/api/health || exit 1
-CMD ["node", "bin/ci-cd-toolbox.js", "start"]
+FROM nginxinc/nginx-unprivileged:1.30.0-alpine@sha256:808f7846d21a9c94cf53833e8807a00a33fd0b65cc47fb05b79efe366c2d201f
+COPY docker/demo.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/apps/starter/dist/ /usr/share/nginx/html/
+USER 101:101
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1

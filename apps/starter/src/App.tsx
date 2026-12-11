@@ -6,8 +6,10 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { getEnabledModules } from './modules/registry';
 import { AppShell } from './components/layout/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import InvalidConfigPage from './pages/InvalidConfigPage';
 import { LoadingFallback } from './components/LoadingFallback';
 import { useClientConfig } from './lib/useClientConfig';
+import { isDemoAuth } from './lib/config/clientConfig';
 import {
   RequireAuth,
   ModuleRouteGuard,
@@ -19,15 +21,13 @@ import { SessionTimeoutWrapper } from './components/SessionTimeoutWrapper';
 import type { BankModule } from './core/types';
 
 const LoginPage = lazy(() => import('./pages/LoginPage'));
-const LoginCallbackPage = lazy(() => import('./pages/LoginCallbackPage'));
 const UnauthorizedPage = lazy(() => import('./pages/UnauthorizedPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
-const InvalidConfigPage = lazy(() => import('./pages/InvalidConfigPage'));
 const NoModulesPage = lazy(() => import('./pages/NoModulesPage'));
 
 function App(): React.ReactElement {
   const { config, isLoading, error } = useClientConfig();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const permissions = useEffectivePermissions();
 
   if (isLoading) {
@@ -62,12 +62,13 @@ function App(): React.ReactElement {
       <Suspense fallback={<LoadingFallback />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/login/callback" element={<LoginCallbackPage />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
           <Route
             path="/"
             element={
-              isAuthenticated ? (
+              authLoading && config && !isDemoAuth(config) ? (
+                <LoadingFallback />
+              ) : isAuthenticated ? (
                 modules.length === 0 ? (
                   <Navigate to="/no-modules" replace />
                 ) : firstAllowedPath ? (

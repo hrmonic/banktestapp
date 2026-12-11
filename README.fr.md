@@ -8,6 +8,9 @@
 [Installation](#installation) · [Architecture](#architecture) ·
 [Sécurité](#sécurité-et-limites) · [FAQ](#questions-fréquentes)
 
+[Démonstration](https://hrmonic.github.io/banktestapp/) ·
+[Livraison et tests](docs/delivery.md) · [Politique de sécurité](SECURITY.md)
+
 [![Licence personnalisée](https://img.shields.io/badge/licence-conditions%20spécifiques-64748b)](LICENSE)
 ![Technologies](https://img.shields.io/badge/stack-React%20%2F%20TypeScript-475569)
 
@@ -63,12 +66,12 @@ sont séparés. Le backend bancaire n'est pas inclus.
 
 ## Installation
 
-**Prérequis :** Node.js 20 et pnpm 9, conformément à la CI existante.
+**Prérequis.** Node.js 24 LTS et pnpm 9.15.1.
 
 ```bash
 git clone https://github.com/hrmonic/banktestapp.git
 cd banktestapp
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm dev
 ```
 
@@ -76,7 +79,9 @@ Commandes utiles :
 
 ```bash
 pnpm build
-pnpm exec vitest run
+pnpm verify:dist
+pnpm typecheck
+pnpm test:coverage
 pnpm test:security
 pnpm test:e2e
 ```

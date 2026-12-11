@@ -51,7 +51,7 @@ banktestapp-main/
 │       │   │   ├── users-roles/     # module.tsx, types.ts
 │       │   │   ├── reports/         # module.tsx, types.ts
 │       │   │   └── audit/           # module.tsx, types.ts
-│       │   ├── pages/               # Login, LoginCallback, NotFound, Unauthorized, InvalidConfig, NoModules
+│       │   ├── pages/               # Login, NotFound, Unauthorized, InvalidConfig, NoModules
 │       │   └── locales/             # i18n (optionnel)
 │       └── public/
 │           └── client.config.json   # Branding, modules, api, auth, session
@@ -67,10 +67,12 @@ banktestapp-main/
 │   ├── api-contracts.md, security-hardening.md, security-incident-playbook.md
 │   ├── en/ et fr/                  # Documentation utilisateur et technique
 │   └── ui-accessibility-checklist.md
-└── vitest.config.mjs, playwright.config.ts, vite.config.ts
+└── vitest.config.mjs, playwright.config.ts, apps/starter/vite.config.mjs
 ```
 
 ### Flux principal
+
+En mode intégré, le provider OIDC traite le retour sur le document de l’application et expose la session au client API. Le mode démo utilise ses propres profils et jeux de données. Le conteneur et GitHub Pages publient le bundle de démonstration vérifié par la CI. [Sécurité et intégration](security-hardening.md) · [Livraison et tests](delivery.md)
 
 ```mermaid
 flowchart TD

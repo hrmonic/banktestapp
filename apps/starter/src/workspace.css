@@ -217,6 +217,27 @@
 .bank-icon-button:hover {
   background: var(--bank-hover);
 }
+.bank-export-options {
+  z-index: 45;
+  min-width: 220px;
+  padding: 5px;
+  border: 1px solid var(--bank-line);
+  border-radius: 8px;
+  background: var(--bank-panel);
+  color: var(--bank-ink);
+  box-shadow: 0 8px 24px #111a2b26;
+}
+.bank-export-options button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 5px;
+  text-align: left;
+  font-size: 0.86rem;
+}
+.bank-export-options button:hover {
+  background: var(--bank-hover);
+}
 .bank-mobile-trigger {
   display: none;
 }
@@ -483,6 +504,17 @@
   border-radius: 16px;
   overflow: hidden;
   background: var(--bank-panel);
+}
+.bank-oidc-login {
+  width: min(100%, 430px);
+}
+.bank-oidc-login h1 {
+  font-size: 1.5rem;
+  font-weight: 740;
+  margin-bottom: 8px;
+}
+.bank-oidc-login .bank-body-note {
+  margin-bottom: 16px;
 }
 .bank-login-intro {
   display: flex;

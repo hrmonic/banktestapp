@@ -48,7 +48,7 @@ Backends:
 
 Frontend:
 
-- uses ID tokens / access tokens to call APIs,
+- uses access tokens to call the configured API,
 - hides or disables UI based on roles/permissions.
 
 ### Demo vs production
@@ -60,7 +60,7 @@ The starter app includes **demo-only mechanisms** (see code comments):
 
 In **production**, you must:
 
-- replace auth with an **IDP-driven flow** (OIDC, SAML) and tokens;
+- configure and validate the OIDC integration with the organization's identity provider;
 - enforce **RBAC on the backend** (every API call must be authorized by the server);
 - ensure **action audit** on the server (not only via the front Audit module).
 

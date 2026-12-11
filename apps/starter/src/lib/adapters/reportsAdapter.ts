@@ -3,6 +3,7 @@
  */
 import type { ApiClient } from '../api/apiClient';
 import type { Report } from '../../modules/reports/types';
+import { downloadFile } from '../export/csvExport';
 
 const DEMO_REPORTS: Report[] = [
   {
@@ -25,43 +26,45 @@ const DEMO_REPORTS: Report[] = [
   },
 ];
 
-export async function listReports(api: ApiClient | null): Promise<Report[]> {
-  if (api) return api.get<Report[]>('/reports');
+export async function listReports(
+  api: ApiClient | null,
+  signal?: AbortSignal
+): Promise<Report[]> {
+  if (api) return api.get<Report[]>('/reports', { signal });
   await new Promise((r) => setTimeout(r, 150));
   return [...DEMO_REPORTS];
 }
 
 /**
- * Télécharge un rapport. En démo : blob factice ; en prod : GET /reports/:id/download.
+ * La démo livre un texte descriptif. L'API intégrée doit fournir le format annoncé.
  */
 export async function downloadReport(
   api: ApiClient | null,
-  report: Report
+  report: Report,
+  signal?: AbortSignal
 ): Promise<void> {
-  const filename = `${report.id}-${report.name.replace(/\s+/g, '-')}.${report.format === 'PDF' ? 'pdf' : 'xlsx'}`;
+  signal?.throwIfAborted();
+  const identifier = report.id.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 60);
+  const filename = identifier || 'rapport';
   if (api) {
     const blob = await api.getBlob(
-      `/reports/${encodeURIComponent(report.id)}/download`
+      `/reports/${encodeURIComponent(report.id)}/download`,
+      { signal }
     );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    signal?.throwIfAborted();
+    const pdf = report.format === 'PDF';
+    const expected = pdf
+      ? 'application/pdf'
+      : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (blob.type.split(';', 1)[0] !== expected) {
+      throw new Error('Le type du fichier reçu ne correspond pas au rapport.');
+    }
+    downloadFile(filename + (pdf ? '.pdf' : '.xlsx'), blob);
     return;
   }
-  const content = `Rapport: ${report.name}\nID: ${report.id}\nFormat: ${report.format}\n\n(Démo - pas de contenu réel)`;
-  const blob = new Blob([content], {
-    type:
-      report.format === 'PDF'
-        ? 'application/pdf'
-        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  const content = `Rapport de démonstration\n${report.name}\n${report.description}\n`;
+  downloadFile(
+    filename + '-demo.txt',
+    new Blob([content], { type: 'text/plain;charset=utf-8' })
+  );
 }

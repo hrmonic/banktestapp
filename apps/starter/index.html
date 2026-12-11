@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bank Backoffice</title>
+    <meta name="referrer" content="no-referrer" />
+    <title>Modular BankUI Studio</title>
     <!-- CSP minimale côté app ; la version complète est documentée
          dans docs/security-hardening.md et doit être appliquée côté gateway. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.mabanque.com https://api.example.com; frame-ancestors 'self'"
+      content="default-src 'self'; base-uri 'none'; object-src 'none'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self'"
     />
     <style>
       /* Harmonise l'apparence des listes déroulantes de la démo

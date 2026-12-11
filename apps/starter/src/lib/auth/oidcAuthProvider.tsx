@@ -1,117 +1,168 @@
-/**
- * Provider d'authentification OIDC (tokens en mémoire uniquement).
- * En production : redirect vers IDP, callback, refresh, logout vers IDP.
- */
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { UserManager } from 'oidc-client-ts';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
 import { AuthContext } from './authProvider';
-import { memoryStateStore } from './memoryStore';
-import { getPermissionsForProfile } from '../security/profilePermissions';
-import type { AuthContextValue, AuthUser } from './authTypes';
+import { createMemoryStateStore } from './memoryStore';
+import { mapOidcIdentity } from './oidcIdentity';
+import type { AuthUser } from './authTypes';
 import type { ClientConfig } from '../config/clientConfig';
 
-function getRedirectUri(): string {
-  if (typeof window === 'undefined') return '';
-  return `${window.location.origin}/login/callback`;
+function applicationEntry(): URL {
+  // En production, HashRouter garde toutes les routes sous le chemin du document.
+  const path = import.meta.env.PROD ? window.location.pathname : '/';
+  return new URL(path, window.location.origin);
 }
 
-function oidcUserToAuthUser(profile: Record<string, unknown>): AuthUser {
-  const name =
-    (profile.name as string) ??
-    (profile.preferred_username as string) ??
-    (profile.sub as string) ??
-    'Utilisateur';
-  const profileId =
-    (profile.role as string) ??
-    (profile.profile as string) ??
-    'admin-backoffice';
-  const roles = Array.isArray(profile.roles)
-    ? (profile.roles as string[])
-    : profile.role
-      ? [profile.role as string]
-      : getPermissionsForProfile(profileId).length > 0
-        ? [profileId]
-        : ['admin-backoffice'];
-  return { name, profile: profileId, roles };
+function createManager(config: ClientConfig): UserManager {
+  const auth = config.auth;
+  if (auth?.mode !== 'oidc') throw new Error('Configuration OIDC requise.');
+  const entry = applicationEntry().href;
+  return new UserManager({
+    authority: auth.issuer,
+    client_id: auth.clientId,
+    redirect_uri: entry,
+    post_logout_redirect_uri: entry,
+    response_type: 'code',
+    disablePKCE: false,
+    response_mode: 'query',
+    scope: auth.scope ?? 'openid profile',
+    automaticSilentRenew: false,
+    monitorSession: false,
+    userStore: createMemoryStateStore(),
+    stateStore: new WebStorageStateStore({
+      prefix: 'bankui.oidc.transaction.',
+      store: window.sessionStorage,
+    }),
+  });
 }
-
-type OidcAuthProviderProps = {
-  children: React.ReactNode;
-  config: ClientConfig;
-};
 
 export function OidcAuthProvider({
   children,
   config,
-}: OidcAuthProviderProps): React.ReactElement {
-  const auth = config.auth;
-  const [user, setUser] = useState<AuthUser | null>(null);
+}: {
+  children: React.ReactNode;
+  config: ClientConfig;
+}): React.ReactElement {
+  const [manager] = useState(() => {
+    try {
+      return createManager(config);
+    } catch {
+      return null;
+    }
+  });
+  const sessionRef = useRef<User | null>(null);
+  const callbackRef = useRef<Promise<User> | null>(null);
+  const [identity, setIdentity] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const managerRef = useRef<UserManager | null>(null);
+  const [loginFailed, setLoginFailed] = useState(false);
+
+  const clearSession = useCallback(() => {
+    sessionRef.current = null;
+    setIdentity(null);
+  }, []);
 
   useEffect(() => {
-    if (!auth?.issuer || !auth?.clientId) {
+    if (!manager) {
+      setLoginFailed(true);
       setLoading(false);
       return;
     }
-    const redirectUri = getRedirectUri();
-    const manager = new UserManager({
-      authority: auth.issuer,
-      client_id: auth.clientId,
-      redirect_uri: redirectUri,
-      post_logout_redirect_uri: window.location.origin + '/login',
-      userStore: memoryStateStore,
-      stateStore: memoryStateStore,
-      scope: 'openid profile',
-    });
-    managerRef.current = manager;
+    let active = true;
+    const finishSession = () => {
+      clearSession();
+      void manager.removeUser().catch(() => undefined);
+    };
+    const unsubscribeExpired =
+      manager.events.addAccessTokenExpired(finishSession);
+    const unsubscribeUnloaded = manager.events.addUserUnloaded(clearSession);
 
-    manager
-      .getUser()
-      .then((oidcUser) => {
-        if (oidcUser && !oidcUser.expired) {
-          setUser(
-            oidcUserToAuthUser(oidcUser.profile as Record<string, unknown>)
-          );
-        } else {
-          setUser(null);
+    const callback = new URL(window.location.href);
+    const isCallback =
+      callback.pathname === applicationEntry().pathname &&
+      callback.searchParams.has('state') &&
+      (callback.searchParams.has('code') || callback.searchParams.has('error'));
+    if (isCallback && !callbackRef.current) {
+      // Ne laisse ni le code ni les paramètres de l’IdP dans l’historique.
+      callbackRef.current = manager.signinRedirectCallback(callback.href);
+      window.history.replaceState(window.history.state, '', applicationEntry());
+    }
+
+    async function restore() {
+      try {
+        const user = await (callbackRef.current ?? manager!.getUser());
+        if (!active || !user) return;
+        const mapped = mapOidcIdentity(user.profile);
+        if (!mapped || user.expired !== false || !user.access_token) {
+          finishSession();
+          setLoginFailed(true);
+          return;
         }
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('[OIDC Error]:', err);
-        setLoading(false);
-      });
-  }, [auth?.issuer, auth?.clientId]);
+        sessionRef.current = user;
+        setIdentity(mapped);
+      } catch {
+        if (active) {
+          finishSession();
+          setLoginFailed(true);
+        }
+      } finally {
+        if (active) {
+          callbackRef.current = null;
+          setLoading(false);
+        }
+      }
+    }
+    void restore();
+    return () => {
+      active = false;
+      unsubscribeExpired();
+      unsubscribeUnloaded();
+    };
+  }, [manager, clearSession]);
 
   const login = useCallback(async () => {
-    const manager = managerRef.current;
-    if (!manager) return;
+    if (!manager) throw new Error('Connexion indisponible.');
+    setLoginFailed(false);
     setLoading(true);
     try {
+      await manager.clearStaleState();
       await manager.signinRedirect();
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [manager]);
 
   const logout = useCallback(() => {
-    const manager = managerRef.current;
-    if (!manager) {
-      setUser(null);
-      return;
-    }
-    setUser(null);
-    void manager.signoutRedirect();
+    const idToken = sessionRef.current?.id_token;
+    clearSession();
+    if (!manager) return;
+    void (async () => {
+      try {
+        await manager.removeUser();
+        if (idToken) await manager.signoutRedirect({ id_token_hint: idToken });
+      } catch {
+        setLoginFailed(true);
+      }
+    })();
+  }, [manager, clearSession]);
+
+  const getAccessToken = useCallback(() => {
+    const user = sessionRef.current;
+    return user?.expired === false ? user.access_token : null;
   }, []);
 
-  const value: AuthContextValue = {
-    user,
-    isAuthenticated: !!user,
-    login,
-    logout,
-    loading,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{
+        user: identity,
+        isAuthenticated: identity !== null,
+        login,
+        logout,
+        loading,
+        mode: 'oidc',
+        loginFailed,
+        getAccessToken,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }

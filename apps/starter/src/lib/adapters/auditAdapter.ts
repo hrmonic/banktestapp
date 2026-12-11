@@ -39,7 +39,8 @@ export type ListAuditParams = {
 
 export async function listAuditEvents(
   api: ApiClient | null,
-  params: ListAuditParams = {}
+  params: ListAuditParams = {},
+  signal?: AbortSignal
 ): Promise<AuditEvent[]> {
   if (api) {
     const search = new URLSearchParams();
@@ -47,7 +48,9 @@ export async function listAuditEvents(
     if (params.page != null) search.set('page', String(params.page));
     if (params.limit != null) search.set('limit', String(params.limit));
     const qs = search.toString();
-    return api.get<AuditEvent[]>(qs ? `/audit/events?${qs}` : '/audit/events');
+    return api.get<AuditEvent[]>(qs ? `/audit/events?${qs}` : '/audit/events', {
+      signal,
+    });
   }
   await new Promise((r) => setTimeout(r, 150));
   let list = DEMO_EVENTS;

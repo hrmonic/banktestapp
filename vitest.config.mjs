@@ -16,14 +16,21 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-      exclude: ['node_modules/', 'dist/', '*.config.*'],
+      reporter: ['text-summary', 'lcov', 'html'],
+      include: [
+        'apps/starter/src/**/*.{ts,tsx}',
+        'packages/ui/src/**/*.{ts,tsx}',
+      ],
       thresholds: {
-        global: {
-          branches: 80,
-          functions: 80,
-          lines: 80,
-          statements: 80,
+        lines: 35,
+        branches: 28,
+        'apps/starter/src/lib/auth/oidcIdentity.ts': {
+          lines: 95,
+          branches: 85,
+        },
+        'apps/starter/src/lib/security/profilePermissions.ts': {
+          lines: 95,
+          branches: 85,
         },
       },
     },

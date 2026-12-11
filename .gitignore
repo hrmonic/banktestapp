@@ -38,3 +38,4 @@ docs/reports/
 # Test artifacts
 playwright-report/
 test-results/
+coverage/
