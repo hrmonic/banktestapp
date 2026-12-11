@@ -15,6 +15,8 @@
     "light": "Clair",
     "dark": "Sombre",
     "system": "Système",
+    "switchToLight": "Passer au thème clair",
+    "switchToDark": "Passer au thème sombre",
     "densityLabel": "Densité",
     "density": {
       "comfortable": "Confortable",
@@ -37,7 +39,12 @@
     "passwordLabel": "Mot de passe",
     "submit": "Se connecter",
     "submitting": "Connexion...",
-    "error": "Échec de la connexion. Veuillez vérifier vos identifiants."
+    "error": "Échec de la connexion. Veuillez vérifier vos identifiants.",
+    "brandDescription": "Comptes, transactions et approbations dans un espace adapté à votre rôle.",
+    "oidcTitle": "Connexion professionnelle",
+    "oidcSubtitle": "Utilisez le fournisseur d’identité de votre organisation.",
+    "oidcButton": "Continuer vers mon organisation",
+    "oidcError": "Connexion indisponible ou profil non autorisé. Réessayez ou contactez votre administrateur."
   },
   "shell": {
     "skipToContent": "Aller au contenu principal",
@@ -45,7 +52,29 @@
     "changeProfileHint": "Pour changer de profil : déconnectez-vous puis choisissez un autre profil sur la page de connexion.",
     "demoModeBanner": "Mode démo — données fictives, aucun impact sur un environnement réel.",
     "sessionActive": "Session active depuis {{minutes}} min.",
-    "lastLogin": "Dernière connexion : {{date}} depuis {{origin}}."
+    "lastLogin": "Dernière connexion : {{date}} depuis {{origin}}.",
+    "navigation": "Navigation principale",
+    "openNavigation": "Ouvrir le menu de navigation",
+    "closeNavigation": "Fermer le menu",
+    "navOperations": "Opérations",
+    "navControl": "Suivi et contrôle",
+    "searchModules": "Rechercher un écran",
+    "modules": {
+      "dashboard": "Tableau de bord",
+      "accounts": "Comptes",
+      "transactions": "Transactions",
+      "approvals": "Approbations",
+      "reports": "Rapports",
+      "users-roles": "Utilisateurs et rôles",
+      "audit": "Journal d’audit"
+    },
+    "roles": {
+      "agent-agence": "Agent d’agence",
+      "manager-agence": "Manager d’agence",
+      "analyste-audit": "Analyste audit",
+      "admin-backoffice": "Administrateur",
+      "super-admin": "Super administrateur"
+    }
   },
   "accounts": {
     "title": "Gestion des comptes",
@@ -61,7 +90,23 @@
     "title": "Tableau de bord",
     "loadError": "Erreur lors du chargement du tableau de bord.",
     "nextActionsTitle": "À faire maintenant",
-    "nextActionsSubtitle": "Prochaine action suggérée pour gagner du temps."
+    "nextActionsSubtitle": "Prochaine action suggérée pour gagner du temps.",
+    "intro": "Suivez les indicateurs, l’activité récente et les points à traiter.",
+    "indicators": "Indicateurs clés",
+    "balance": "Encours total",
+    "activeAccounts": "Comptes actifs",
+    "incidentRate": "Taux d’incident cartes",
+    "recentActivity": "Activité récente",
+    "noActivity": "Aucune activité récente.",
+    "transactionsByType": "Transactions par type",
+    "noTransactions": "Aucune transaction disponible.",
+    "alerts": "Alertes opérationnelles",
+    "noAlerts": "Aucune alerte active.",
+    "unavailable": "Non disponible",
+    "loading": "Chargement du tableau de bord…",
+    "role": "Mon rôle",
+    "activityDetails": "Voir les détails",
+    "trendPeriod": "vs période précédente"
   },
   "transactions": {
     "title": "Historique des transactions",
@@ -140,6 +185,7 @@
     "label": "Exporter pour réunion",
     "templateAccounts": "Comptes (liste actuelle)",
     "templateAudit7d": "Audit (7 derniers jours)",
-    "templateReport": "Rapport mensuel (PDF)"
+    "templateReport": "Rapport mensuel (PDF)",
+    "error": "L’export a échoué. Réessayez depuis le module concerné."
   }
 }

@@ -1,6 +1,8 @@
 # Contrats d'API (endpoints)
 
-Documentation des endpoints attendus lorsque l'application est branchée sur une API réelle (auth.mode !== "demo"). Les adaptateurs utilisent ces chemins avec `createApiClient(config)`.
+Ces endpoints s’appliquent en mode `auth.mode = "oidc"`. Les adaptateurs utilisent le même client HTTPS et transmettent le jeton d’accès de la session en mémoire. L’API vérifie ce jeton, l’organisation et les permissions à chaque requête. Les listes sont renvoyées en JSON, les téléchargements en binaire avec leur type MIME.
+
+Les lectures peuvent être reprises selon la configuration. Les écritures ne sont pas rejouées par le client. Si la réponse d’une écriture se perd, l’opérateur vérifie l’état de l’objet et le journal avant de resoumettre l’action. Contrôlez côté serveur le statut initial, l’autorité du profil, l’idempotence et la concurrence. Consultez le [guide d’intégration](security-hardening.md).
 
 ## Comptes (accounts)
 
@@ -14,6 +16,7 @@ Documentation des endpoints attendus lorsque l'application est branchée sur une
 - `GET /dashboard/balance-history` → `BalanceHistoryPoint[]`
 - `GET /dashboard/transactions-by-type` → `TransactionsByTypeItem[]`
 - `GET /dashboard/recent-activity` → `RecentActivityItem[]`
+- `GET /dashboard/next-actions` → actions suggérées. Les liens proposés sont limités aux modules disponibles.
 
 ## Transactions
 
@@ -22,6 +25,7 @@ Documentation des endpoints attendus lorsque l'application est branchée sur une
 ## Approbations
 
 - `GET /approvals` → `ApprovalRequest[]`
+- `POST /approvals/:id/approve` et `POST /approvals/:id/reject` avec un objet JSON contenant éventuellement `reason`. Une réponse `204` représente une mutation réussie.
 
 ## Users & Roles
 
@@ -34,4 +38,4 @@ Documentation des endpoints attendus lorsque l'application est branchée sur une
 ## Reports
 
 - `GET /reports` → `Report[]`
-- `GET /reports/:id/download` → binaire (Content-Disposition, PDF ou XLSX). Le client utilise `api.getBlob(path)`.
+- `GET /reports/:id/download` → binaire `application/pdf` ou `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` selon le format du catalogue. Le bouton de démo fournit un fichier texte qui décrit un rapport fictif.

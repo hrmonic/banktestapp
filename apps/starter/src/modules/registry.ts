@@ -35,7 +35,7 @@ export function getEnabledModules(config?: ClientConfig | null): BankModule[] {
     : Object.keys(allModules);
 
   return enabledIds
-    .map((id) => allModules[id])
+    .map(getModuleById)
     .filter((m): m is BankModule => Boolean(m));
 }
 
@@ -50,7 +50,9 @@ export function getAllModules(): BankModule[] {
  * Retourne un module par identifiant.
  */
 export function getModuleById(id: string): BankModule | undefined {
-  return allModules[id];
+  return Object.prototype.hasOwnProperty.call(allModules, id)
+    ? allModules[id]
+    : undefined;
 }
 
 /**

@@ -2,17 +2,29 @@
 @config '../../../tailwind.config.js';
 @source '../../../packages/ui/src';
 
-/* ========== Variables thème sombre (type Cursor) ========== */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-cursor-bg: var(--dm-bg);
+  --color-cursor-sidebar: var(--dm-sidebar);
+  --color-cursor-surface: var(--dm-surface);
+  --color-cursor-border: var(--dm-border);
+  --color-cursor-text: var(--dm-text);
+  --color-cursor-text-muted: var(--dm-text-muted);
+  --color-cursor-accent: var(--dm-accent);
+}
+
 :root.dark {
-  --dm-bg: #1e1e1e;
-  --dm-sidebar: #252526;
-  --dm-surface: #2d2d2d;
-  --dm-surface-hover: #333333;
-  --dm-border: #3c3c3c;
-  --dm-text: #cccccc;
-  --dm-text-muted: #9e9e9e;
-  --dm-accent: #007acc;
-  --dm-thead: #252526;
+  color-scheme: dark;
+  --dm-bg: #111a2b;
+  --dm-sidebar: #152036;
+  --dm-surface: #1b2940;
+  --dm-surface-hover: #243650;
+  --dm-border: #3b4e6a;
+  --dm-text: #f0f5fd;
+  --dm-text-muted: #b6c7df;
+  --dm-accent: #a7c7ff;
+  --dm-thead: #202f47;
 }
 
 /* ========== Base ========== */

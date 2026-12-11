@@ -1,7 +1,7 @@
 /**
  * Module Approvals : demandes d'approbation (démo ou API).
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Routes, Route } from 'react-router-dom';
 import { Card, Button } from '@bank/ui';
@@ -31,6 +31,7 @@ function ApprovalsHome(): React.ReactElement {
   const [modalAction, setModalAction] = useState<ConfirmAction>(null);
   const [modalReason, setModalReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const pendingWrite = useRef(false);
 
   const loadData = useCallback(async () => {
     setLoadError(null);
@@ -60,7 +61,8 @@ function ApprovalsHome(): React.ReactElement {
     setModalReason('');
   };
   const handleConfirm = useCallback(async () => {
-    if (!modalItem || !modalAction) return;
+    if (!modalItem || !modalAction || pendingWrite.current) return;
+    pendingWrite.current = true;
     setSubmitting(true);
     try {
       if (modalAction === 'approve') {
@@ -71,10 +73,17 @@ function ApprovalsHome(): React.ReactElement {
         notify(t('approvals.rejectedSuccess', 'Demande rejetée.'), 'success');
       }
       closeModal();
-      void loadData();
+      if (api) await loadData();
+      else
+        setItems((current) =>
+          current.filter((item) => item.id !== modalItem.id)
+        );
     } catch {
       notify(t('approvals.actionError', "Une erreur s'est produite."), 'error');
+      closeModal();
+      if (api) await loadData();
     } finally {
+      pendingWrite.current = false;
       setSubmitting(false);
     }
   }, [api, modalItem, modalAction, modalReason, notify, loadData, t]);

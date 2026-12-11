@@ -5,6 +5,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
+import * as Dialog from '@radix-ui/react-dialog';
+import {
+  ArrowLeftRight,
+  ClipboardCheck,
+  FileBarChart,
+  LayoutDashboard,
+  Menu,
+  Search,
+  ShieldCheck,
+  Users,
+  WalletCards,
+  X,
+} from 'lucide-react';
 import { getSidebarItems } from '../../modules/registry';
 import { PageLayout, Button } from '@bank/ui';
 import { useEffectivePermissions } from '../../lib/security/rbac';
@@ -20,17 +33,28 @@ import { ExportQuickMenu } from '../ExportQuickMenu/ExportQuickMenu';
 import { ThemeSelector } from '../ThemeSelector';
 import { ThemeToggleIcon } from '../ThemeToggleIcon';
 import { ShortcutHelpModal } from '../ShortcutHelpModal';
-import {
-  useQuickExport,
-  QUICK_EXPORT_ACCOUNTS,
-  QUICK_EXPORT_AUDIT_7D,
-  QUICK_EXPORT_REPORT,
-} from '../../lib/useQuickExport';
-import { isDemoAuth, type ClientConfig } from '../../lib/config/clientConfig';
+import { useQuickExport } from '../../lib/useQuickExport';
+import { type ClientConfig } from '../../lib/config/clientConfig';
 
 type AppShellProps = {
   config: ClientConfig | null;
 };
+
+const navigationIcons = {
+  '/dashboard': LayoutDashboard,
+  '/accounts': WalletCards,
+  '/transactions': ArrowLeftRight,
+  '/approvals': ClipboardCheck,
+  '/reports': FileBarChart,
+  '/users-roles': Users,
+  '/audit': ShieldCheck,
+};
+
+const controls = new Set(['/reports', '/users-roles', '/audit']);
+
+function isCurrentModule(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
 
 function SidebarContent({
   config,
@@ -47,47 +71,68 @@ function SidebarContent({
   onLogout: () => void;
   onNavigate: () => void;
 }): React.ReactElement {
+  const { t } = useTranslation();
+  const groups = [
+    {
+      title: t('shell.navOperations'),
+      links: items.filter((item) => !controls.has(item.to)),
+    },
+    {
+      title: t('shell.navControl'),
+      links: items.filter((item) => controls.has(item.to)),
+    },
+  ];
+
   return (
     <>
-      <div className="border-b border-slate-200 dark:border-cursor-border p-4">
-        <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-cursor-text-muted">
-          Backoffice
-        </span>
-        <span className="mt-1 block text-sm font-bold text-slate-900 dark:text-cursor-text">
-          {config?.branding?.name != null ? (
-            <SafeHtml html={String(config.branding.name)} as="span" />
-          ) : (
-            'Modular BankUI Studio'
-          )}
-        </span>
-        <span className="mt-2 inline-flex rounded-full bg-slate-100 dark:bg-cursor-surface px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:text-cursor-text-muted">
-          Profil&nbsp;: {profileLabel}
-        </span>
+      <div className="bank-sidebar-header">
+        <div className="bank-brand">
+          <span className="bank-brand-mark" aria-hidden="true">
+            B
+          </span>
+          <span className="bank-brand-name">
+            {config?.branding?.name != null ? (
+              <SafeHtml html={String(config.branding.name)} as="span" />
+            ) : (
+              'Modular BankUI Studio'
+            )}
+          </span>
+        </div>
+        <p className="bank-sidebar-role">{profileLabel}</p>
       </div>
-      <nav className="flex-1 overflow-y-auto p-3">
-        <ul className="space-y-1">
-          {items.map((item) => {
-            const isActive = location.pathname.startsWith(item.to);
-            return (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  onClick={onNavigate}
-                  className={[
-                    'flex items-center rounded-md px-3 py-2 text-sm transition-colors',
-                    isActive
-                      ? 'bg-blue-50 font-semibold text-blue-700 dark:bg-cursor-surface/80 dark:text-cursor-accent'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-cursor-text-muted dark:hover:bg-cursor-surface dark:hover:text-cursor-text',
-                  ].join(' ')}
-                >
-                  <span>{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+      <nav className="bank-navigation" aria-label={t('shell.navigation')}>
+        {groups
+          .filter(({ links }) => links.length > 0)
+          .map(({ title, links }) => (
+            <div className="bank-nav-group" key={title}>
+              <p className="bank-nav-caption">{title}</p>
+              <ul>
+                {links.map(({ to, label }) => {
+                  const Icon =
+                    navigationIcons[to as keyof typeof navigationIcons];
+                  return (
+                    <li key={to}>
+                      <Link
+                        to={to}
+                        onClick={onNavigate}
+                        className="bank-nav-link"
+                        aria-current={
+                          isCurrentModule(location.pathname, to)
+                            ? 'page'
+                            : undefined
+                        }
+                      >
+                        {Icon && <Icon size={16} aria-hidden="true" />}
+                        {label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
       </nav>
-      <div className="border-t border-slate-200 dark:border-cursor-border p-3 space-y-3">
+      <div className="bank-sidebar-footer">
         <ThemeSelector densityOnly />
         <SidebarFooter onLogout={onLogout} />
       </div>
@@ -106,17 +151,14 @@ function SidebarFooter({
   return (
     <>
       {sessionMinutes != null && (
-        <p
-          className="text-xs text-slate-500 dark:text-cursor-text-muted"
-          aria-live="polite"
-        >
+        <p className="bank-sidebar-footnote" aria-live="polite">
           {t('shell.sessionActive', 'Session active depuis {{minutes}} min.', {
             minutes: sessionMinutes,
           })}
         </p>
       )}
       {lastLoginAt != null && (
-        <p className="text-xs text-slate-500 dark:text-cursor-text-muted">
+        <p className="bank-sidebar-footnote">
           {t(
             'shell.lastLogin',
             'Dernière connexion : {{date}} depuis {{origin}}.',
@@ -142,9 +184,6 @@ function SidebarFooter({
       >
         {t('shell.logout')}
       </Button>
-      <p className="text-xs text-slate-500 dark:text-cursor-text-muted">
-        Demo • No real data. {t('shell.changeProfileHint')}
-      </p>
     </>
   );
 }
@@ -152,35 +191,56 @@ function SidebarFooter({
 export function AppShell({ config }: AppShellProps): React.ReactElement {
   const { t } = useTranslation();
   const permissions = useEffectivePermissions();
-  const navItems = getSidebarItems(config, permissions);
-  const { runAction } = useQuickExport();
+  const navItems = getSidebarItems(config, permissions).map((item) => ({
+    ...item,
+    label: t(`shell.modules.${item.to.slice(1)}`, item.label),
+  }));
+  const modulePaths = navItems.map(({ to }) => to);
+  const exports = useQuickExport(config, modulePaths);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const profileLabel = user?.profile ?? 'admin-backoffice';
+  const profile = user?.profile ?? '';
+  const profileLabel = profile ? t(`shell.roles.${profile}`, profile) : '';
+  const activeModule = navItems.find(({ to }) =>
+    isCurrentModule(location.pathname, to)
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const pendingGRef = useRef(false);
   const pendingGTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const commandPaletteItems = React.useMemo(
-    () => [
-      ...navItems,
-      { to: QUICK_EXPORT_ACCOUNTS, label: t('exportQuick.templateAccounts') },
-      { to: QUICK_EXPORT_AUDIT_7D, label: t('exportQuick.templateAudit7d') },
-      { to: QUICK_EXPORT_REPORT, label: t('exportQuick.templateReport') },
-    ],
-    [navItems, t]
-  );
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const onResize = () => {
+      if (wide.matches) setSidebarOpen(false);
+    };
+    wide.addEventListener('change', onResize);
+    return () => wide.removeEventListener('change', onResize);
+  }, []);
+
+  const commandPaletteItems = [
+    ...navItems,
+    ...exports.items.map(({ id, key }) => ({
+      to: id,
+      label: t('exportQuick.' + key),
+    })),
+  ];
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || sidebarOpen) return;
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
         setCommandPaletteOpen((open) => !open);
         return;
       }
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('input, textarea, select, [contenteditable="true"]')
+      )
+        return;
       if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setShortcutHelpOpen((open) => !open);
@@ -226,7 +286,7 @@ export function AppShell({ config }: AppShellProps): React.ReactElement {
       window.removeEventListener('keydown', handleKeyDown);
       if (pendingGTimeoutRef.current) clearTimeout(pendingGTimeoutRef.current);
     };
-  }, [navItems, navigate]);
+  }, [navItems, navigate, sidebarOpen]);
 
   const handleLogout = (): void => {
     logout();
@@ -237,71 +297,19 @@ export function AppShell({ config }: AppShellProps): React.ReactElement {
 
   return (
     <>
-      <DemoModeBanner />
-      <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-cursor-bg dark:text-cursor-text">
+      <div className="bank-shell">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-3 focus:py-2 focus:bg-white focus:rounded-md focus:ring-2 focus:ring-primary focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-3 focus:py-2 focus:bg-white focus:text-slate-950 focus:rounded-md focus:ring-2 focus:ring-primary focus:shadow-lg"
+          onClick={(event) => {
+            event.preventDefault();
+            document.getElementById('main-content')?.focus();
+          }}
         >
           {t('shell.skipToContent')}
         </a>
 
-        {/* Mobile: menu button + overlay when drawer open */}
-        {/* Icône thème : discret, en haut à droite ; sous la bannière démo si elle est affichée */}
-        <div
-          className={`fixed right-3 z-20 flex items-center gap-2 md:right-4 ${config && isDemoAuth(config) ? 'top-12 md:top-14' : 'top-3 md:top-4'}`}
-        >
-          <ExportQuickMenu />
-          <ThemeToggleIcon />
-        </div>
-
-        <header className="md:hidden fixed top-0 left-0 right-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white dark:border-cursor-border dark:bg-cursor-sidebar px-4 py-3 pr-14">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            className="flex items-center justify-center w-10 h-10 rounded-md text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
-            aria-label="Ouvrir le menu de navigation"
-            aria-expanded={sidebarOpen}
-          >
-            <span className="sr-only">Menu</span>
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-          </button>
-          <span className="text-sm font-semibold text-slate-900 dark:text-cursor-text truncate">
-            {config?.branding?.name ?? 'Backoffice'}
-          </span>
-        </header>
-
-        {sidebarOpen && (
-          <button
-            type="button"
-            className="md:hidden fixed inset-0 z-40 bg-black/50 transition-opacity"
-            aria-label="Fermer le menu"
-            onClick={closeDrawer}
-          />
-        )}
-
-        <aside
-          className={[
-            'flex w-64 flex-col border-r border-slate-200 bg-white dark:bg-cursor-sidebar dark:border-cursor-border transition-transform duration-200 ease-out',
-            'md:relative md:translate-x-0 md:flex-none',
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full',
-            'fixed inset-y-0 left-0 z-50 md:static',
-          ].join(' ')}
-          aria-label="Navigation principale du backoffice"
-        >
+        <aside className="bank-sidebar">
           <SidebarContent
             config={config}
             profileLabel={profileLabel}
@@ -312,15 +320,80 @@ export function AppShell({ config }: AppShellProps): React.ReactElement {
           />
         </aside>
 
-        <main
-          id="main-content"
-          className="flex-1 overflow-y-auto p-6 pt-20 md:pt-6"
-          tabIndex={-1}
-        >
-          <PageLayout>
-            <Outlet />
-          </PageLayout>
-        </main>
+        <div className="bank-workspace">
+          <header className="bank-topbar">
+            <div className="bank-topbar-main">
+              <Dialog.Root open={sidebarOpen} onOpenChange={setSidebarOpen}>
+                <Dialog.Trigger asChild>
+                  <button
+                    type="button"
+                    className="bank-icon-button bank-mobile-trigger"
+                    aria-label={t('shell.openNavigation')}
+                  >
+                    <Menu size={17} aria-hidden="true" />
+                  </button>
+                </Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="bank-nav-overlay" />
+                  <Dialog.Content
+                    className="bank-nav-drawer"
+                    aria-describedby={undefined}
+                  >
+                    <Dialog.Title className="sr-only">
+                      {t('shell.navigation')}
+                    </Dialog.Title>
+                    <Dialog.Close asChild>
+                      <button
+                        type="button"
+                        className="bank-icon-button bank-nav-dismiss"
+                        aria-label={t('shell.closeNavigation')}
+                      >
+                        <X size={17} aria-hidden="true" />
+                      </button>
+                    </Dialog.Close>
+                    <SidebarContent
+                      config={config}
+                      profileLabel={profileLabel}
+                      items={navItems}
+                      location={location}
+                      onLogout={handleLogout}
+                      onNavigate={closeDrawer}
+                    />
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
+              <span className="bank-module-title">
+                {activeModule?.label ?? 'BankUI'}
+              </span>
+            </div>
+            <div className="bank-topbar-actions">
+              <button
+                type="button"
+                className="bank-search-trigger"
+                aria-label={t('shell.searchModules')}
+                aria-keyshortcuts="Control+K Meta+K"
+                title={t('shell.searchModules') + ' (Ctrl K)'}
+                onClick={() => setCommandPaletteOpen(true)}
+              >
+                <Search size={16} aria-hidden="true" />
+                <span>{t('shell.searchModules')}</span>
+              </button>
+              <ExportQuickMenu exports={exports} />
+              <ThemeToggleIcon />
+            </div>
+          </header>
+          <DemoModeBanner />
+          <main id="main-content" className="bank-main" tabIndex={-1}>
+            {exports.failed && (
+              <p role="alert" className="mb-4 text-error">
+                {t('exportQuick.error')}
+              </p>
+            )}
+            <PageLayout>
+              <Outlet context={modulePaths} />
+            </PageLayout>
+          </main>
+        </div>
 
         <CommandPalette
           open={commandPaletteOpen}
@@ -328,7 +401,7 @@ export function AppShell({ config }: AppShellProps): React.ReactElement {
           items={commandPaletteItems}
           onSelect={(to) => {
             if (to.startsWith('action:')) {
-              runAction(to);
+              void exports.runAction(to);
             } else {
               navigate(to);
             }

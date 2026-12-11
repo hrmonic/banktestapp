@@ -9,6 +9,7 @@ import { BrowserRouter, HashRouter } from 'react-router-dom';
 import { ConfigProvider } from '@/lib/config/ConfigContext';
 import { ConfigGate } from '@/lib/config/ConfigGate';
 import './index.css';
+import './workspace.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');
@@ -18,12 +19,6 @@ const Router =
 
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
-    <a
-      href="#main-content"
-      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow"
-    >
-      Aller au contenu principal
-    </a>
     <Router>
       <ConfigProvider>
         <ConfigGate />

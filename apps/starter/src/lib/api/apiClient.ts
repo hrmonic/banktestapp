@@ -4,24 +4,12 @@ import { handleApiError, ApiError } from './apiErrors';
 
 export { ApiError } from './apiErrors';
 
-/**
- * Client API : chemins relatifs uniquement (pas d'URL absolue).
- * Les adaptateurs (dashboardAdapter, accountsAdapter, etc.) doivent utiliser
- * createApiClient(config) en production pour tous les appels réseau.
- * En cas d'erreur HTTP, une ApiError (status, message, retryable) est levée.
- */
-
 export interface ApiRequestOptions extends RequestInit {
-  /**
-   * Timeout en millisecondes pour la requête.
-   * Si non fourni, on utilise le timeout défini dans la config API.
-   */
   timeoutMs?: number;
 }
 
 export interface ApiClient {
   get<TResponse>(path: string, options?: ApiRequestOptions): Promise<TResponse>;
-  /** GET binaire (ex. téléchargement rapport). En cas d'erreur HTTP, lance ApiError. */
   getBlob(path: string, options?: ApiRequestOptions): Promise<Blob>;
   post<TResponse, TBody = unknown>(
     path: string,
@@ -39,208 +27,156 @@ export interface ApiClient {
   ): Promise<TResponse>;
 }
 
-type RetryConfig = { count: number; delayMs: number };
+type ReadResponse<T> = (response: Response) => Promise<T>;
 
-async function requestJsonOnce<TResponse>(
-  method: string,
-  url: string,
-  body?: unknown,
-  options: ApiRequestOptions = {}
-): Promise<TResponse> {
-  const controller = new AbortController();
-  const timeoutMs = options.timeoutMs ?? 10_000;
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const response = await fetch(url, {
-      ...options,
-      method,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options.headers || {}),
-      },
-      body: body != null ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
+function getEndpoint(base: URL, input: string): URL {
+  const relative = input.trim();
+  if (/^https?:/i.test(relative))
+    throw new Error('Absolute URLs are not allowed in apiClient.');
+  if (relative.startsWith('//'))
+    throw new Error('Protocol-relative URLs are not allowed in apiClient.');
+  if (/^[a-z][a-z\d+.-]*:/i.test(relative))
+    throw new Error('Dangerous URL schemes are not allowed in apiClient.');
+  const pathname = relative.split('?', 1)[0].replace(/^\//, '');
+  for (const segment of pathname.split('/')) {
+    const value = decodeURIComponent(segment);
+    const hasControl = [...value].some((character) => {
+      const code = character.charCodeAt(0);
+      return code < 32 || code === 127;
     });
+    if (value === '.' || value === '..' || /[\\/]/.test(value) || hasControl) {
+      throw new Error('Chemin API invalide.');
+    }
+  }
+  const endpoint = new URL(relative.replace(/^\//, ''), base);
+  if (
+    !pathname ||
+    endpoint.origin !== base.origin ||
+    !endpoint.pathname.startsWith(base.pathname) ||
+    endpoint.hash
+  ) {
+    throw new Error('Chemin API invalide.');
+  }
+  return endpoint;
+}
 
-    const text = await response.text();
-    if (!response.ok) {
-      let parsedBody: unknown;
+function waitForRetry(
+  delayMs: number,
+  signal?: AbortSignal | null
+): Promise<void> {
+  signal?.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', cancel);
+      resolve();
+    }, delayMs);
+    function cancel() {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    }
+    signal?.addEventListener('abort', cancel, { once: true });
+  });
+}
+
+async function readJson<T>(response: Response): Promise<T> {
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+export function createApiClient(
+  config: ClientConfig,
+  getAccessToken?: () => string | null
+): ApiClient {
+  const base = new URL(config.api.baseUrl);
+  if (
+    base.protocol !== 'https:' ||
+    base.username ||
+    base.password ||
+    base.search ||
+    base.hash
+  ) {
+    throw new Error('Point de terminaison API HTTPS requis.');
+  }
+  base.pathname = base.pathname.replace(/\/+$/, '') + '/';
+
+  async function request<T>(
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    url: URL,
+    readResponse: ReadResponse<T>,
+    options: ApiRequestOptions = {},
+    body?: unknown
+  ): Promise<T> {
+    const {
+      timeoutMs = config.api.timeout ?? 10_000,
+      signal,
+      ...fetchOptions
+    } = options;
+    const retry = config.api.retry;
+    const retries = method === 'GET' ? (retry?.count ?? 0) : 0;
+    for (let attempt = 0; ; attempt++) {
+      signal?.throwIfAborted();
+      const headers = new Headers(fetchOptions.headers);
+      headers.delete('Authorization');
+      if (config.auth?.mode === 'oidc') {
+        const token = getAccessToken?.();
+        if (!token) throw new ApiError(401, handleApiError(401).message, false);
+        headers.set('Authorization', 'Bearer ' + token);
+      }
+      const payload = body === undefined ? undefined : JSON.stringify(body);
+      if (payload !== undefined)
+        headers.set('Content-Type', 'application/json');
+      const timeout = AbortSignal.timeout(timeoutMs);
       try {
-        parsedBody = text ? JSON.parse(text) : undefined;
-      } catch {
-        parsedBody = undefined;
-      }
-      const path = (() => {
-        try {
-          return new URL(url).pathname;
-        } catch {
-          return url;
+        const response = await fetch(url.href, {
+          ...fetchOptions,
+          method,
+          headers,
+          body: payload,
+          signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+          credentials: 'omit',
+          redirect: 'error',
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+        });
+        if (!response.ok) {
+          void response.body?.cancel().catch(() => undefined);
+          logApiError(response.status);
+          const { message, retryable } = handleApiError(response.status);
+          throw new ApiError(response.status, message, retryable);
         }
-      })();
-      logApiError(response.status, path);
-      const { message, retryable } = handleApiError(
-        response.status,
-        parsedBody
-      );
-      throw new ApiError(response.status, message, retryable, url);
-    }
-
-    return (text ? JSON.parse(text) : ({} as TResponse)) as TResponse;
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function requestJson<TResponse>(
-  method: string,
-  url: string,
-  body?: unknown,
-  options: ApiRequestOptions = {},
-  retryConfig?: RetryConfig | null
-): Promise<TResponse> {
-  const maxAttempts =
-    retryConfig && retryConfig.count > 0 ? retryConfig.count + 1 : 1;
-  const delayMs = retryConfig?.delayMs ?? 1000;
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await requestJsonOnce<TResponse>(method, url, body, options);
-    } catch (err) {
-      lastError = err;
-      const isRetryable = err instanceof ApiError && err.retryable;
-      const isNetworkError =
-        err instanceof TypeError ||
-        (err && (err as Error).name === 'AbortError');
-      if ((isRetryable || isNetworkError) && attempt < maxAttempts) {
-        await delay(delayMs);
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw lastError;
-}
-
-/**
- * Fabrique un client API simple à partir de la config client.
- * Ce wrapper est volontairement minimaliste.
- */
-export function createApiClient(config: ClientConfig): ApiClient {
-  const baseUrl = config.api.baseUrl.replace(/\/+$/, '');
-  const defaultTimeout = config.api.timeout ?? 10_000;
-  const retryConfig: RetryConfig | null =
-    config.api.retry &&
-    config.api.retry.count != null &&
-    config.api.retry.count > 0
-      ? {
-          count: config.api.retry.count,
-          delayMs: config.api.retry.delayMs ?? 1000,
+        // Le même délai couvre l'en-tête et la lecture complète du corps.
+        return await readResponse(response);
+      } catch (error) {
+        signal?.throwIfAborted();
+        const retryable =
+          error instanceof ApiError
+            ? error.retryable
+            : timeout.aborted || error instanceof TypeError;
+        if (!retryable || attempt >= retries) {
+          if (timeout.aborted)
+            throw new ApiError(408, handleApiError(408).message, false);
+          throw error;
         }
-      : null;
-
-  const buildUrl = (path: string) => {
-    // Par sécurité, on n'autorise pas les URLs absolues ni les schémas dangereux.
-    const trimmed = path.trim();
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      throw new Error(
-        'Absolute URLs are not allowed in apiClient. Use relative paths instead.'
-      );
-    }
-    if (trimmed.startsWith('//')) {
-      throw new Error(
-        'Protocol-relative URLs are not allowed in apiClient. Use relative paths instead.'
-      );
-    }
-    // Rejet de tout schéma dangereux (javascript, data, vbscript, file, blob, etc.).
-    if (/^(javascript|data|vbscript|file|blob):/i.test(trimmed)) {
-      throw new Error(
-        'Dangerous URL schemes are not allowed in apiClient. Use relative paths instead.'
-      );
-    }
-    // Liste blanche : seuls les chemins relatifs sont autorisés (pas de ':').
-    if (trimmed.includes(':')) {
-      throw new Error(
-        'Only relative paths are allowed in apiClient. Path must not contain a scheme.'
-      );
-    }
-    const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-    return `${baseUrl}${normalizedPath}`;
-  };
-
-  async function getBlob(
-    path: string,
-    options: ApiRequestOptions = {}
-  ): Promise<Blob> {
-    const url = buildUrl(path);
-    const controller = new AbortController();
-    const timeoutMs = options.timeoutMs ?? defaultTimeout;
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(url, {
-        ...options,
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-      if (!response.ok) {
-        const pathForLog = (() => {
-          try {
-            return new URL(url).pathname;
-          } catch {
-            return url;
-          }
-        })();
-        logApiError(response.status, pathForLog);
-        const { message, retryable } = handleApiError(
-          response.status,
-          undefined
-        );
-        throw new ApiError(response.status, message, retryable, url);
+        await waitForRetry(retry?.delayMs ?? 1000, signal);
       }
-      return response.blob();
-    } catch (err) {
-      clearTimeout(timeoutId);
-      throw err;
     }
   }
 
   return {
-    get: (path, options) =>
-      requestJson(
+    get: <T>(path: string, options?: ApiRequestOptions) =>
+      request('GET', getEndpoint(base, path), readJson<T>, options),
+    getBlob: (path, options) =>
+      request(
         'GET',
-        buildUrl(path),
-        undefined,
-        { timeoutMs: defaultTimeout, ...options },
-        retryConfig
+        getEndpoint(base, path),
+        (response) => response.blob(),
+        options
       ),
-    getBlob,
-    post: (path, body, options) =>
-      requestJson(
-        'POST',
-        buildUrl(path),
-        body,
-        { timeoutMs: defaultTimeout, ...options },
-        retryConfig
-      ),
-    put: (path, body, options) =>
-      requestJson(
-        'PUT',
-        buildUrl(path),
-        body,
-        { timeoutMs: defaultTimeout, ...options },
-        retryConfig
-      ),
-    delete: (path, options) =>
-      requestJson(
-        'DELETE',
-        buildUrl(path),
-        undefined,
-        { timeoutMs: defaultTimeout, ...options },
-        retryConfig
-      ),
+    post: <T>(path: string, body: unknown, options?: ApiRequestOptions) =>
+      request('POST', getEndpoint(base, path), readJson<T>, options, body),
+    put: <T>(path: string, body: unknown, options?: ApiRequestOptions) =>
+      request('PUT', getEndpoint(base, path), readJson<T>, options, body),
+    delete: <T>(path: string, options?: ApiRequestOptions) =>
+      request('DELETE', getEndpoint(base, path), readJson<T>, options),
   };
 }

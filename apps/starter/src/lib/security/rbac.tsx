@@ -4,6 +4,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/authProvider';
+import { LoadingFallback } from '../../components/LoadingFallback';
 import { getPermissionsForProfile } from './profilePermissions';
 import { canAccessModule } from '../../modules/registry';
 import type {
@@ -61,7 +62,8 @@ export function RequireAuth({
   children,
   redirectTo = '/login',
 }: RequireAuthProps): React.ReactElement {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return <LoadingFallback />;
   return isAuthenticated ? (
     <>{children}</>
   ) : (

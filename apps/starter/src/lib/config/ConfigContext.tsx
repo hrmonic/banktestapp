@@ -32,22 +32,34 @@ export function ConfigProvider({
 
   useEffect(() => {
     if (initialConfig !== undefined) return;
+    const controller = new AbortController();
     async function fetchConfig() {
       try {
-        // Chemin relatif pour fonctionner en dev (`/login`) comme sur GitHub Pages (`/banktestapp/login`)
-        const res = await fetch('client.config.json');
+        const url = import.meta.env.PROD
+          ? new URL('client.config.json', window.location.href)
+          : new URL('/client.config.json', window.location.origin);
+        const res = await fetch(url.href, {
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(10_000),
+          ]),
+        });
         if (!res.ok)
           throw new Error('Erreur lors du chargement de la configuration');
         const data = await res.json();
         const parsed = validateClientConfig(data);
-        setConfig(parsed);
+        if (!controller.signal.aborted) setConfig(parsed);
       } catch (err) {
-        setError(err instanceof Error ? err : new Error(String(err)));
+        if (!controller.signal.aborted)
+          setError(err instanceof Error ? err : new Error(String(err)));
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
     void fetchConfig();
+    return () => controller.abort();
   }, [initialConfig]);
 
   const value: ConfigContextValue = { config, isLoading, error };

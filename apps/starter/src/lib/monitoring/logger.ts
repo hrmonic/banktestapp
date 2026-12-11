@@ -9,7 +9,7 @@ export type LogContext = Record<string, unknown>;
 
 /**
  * Log une erreur ou un message. Ne jamais inclure de données personnelles (email, noms, tokens).
- * Pour les erreurs API : passer uniquement status et path dans context.
+ * Pour les erreurs API, enregistrer uniquement le statut.
  */
 export function logError(
   level: LogLevel,
@@ -36,8 +36,8 @@ export function logBoundaryError(
   error: Error,
   errorInfo?: { componentStack?: string }
 ): void {
-  logError('error', error.message, {
-    name: error.name,
+  logError('error', 'Erreur d’affichage', {
+    name: error instanceof TypeError ? 'TypeError' : 'Error',
     ...(errorInfo?.componentStack && {
       componentStack: errorInfo.componentStack,
     }),
@@ -45,8 +45,8 @@ export function logBoundaryError(
 }
 
 /**
- * À appeler après une erreur API : log status et path uniquement (pas le corps de la requête).
+ * Journalise un statut HTTP sans les identifiants présents dans le chemin API.
  */
-export function logApiError(status: number, path: string): void {
-  logError('error', `API error ${status}`, { status, path });
+export function logApiError(status: number): void {
+  logError('error', 'Erreur API', { status });
 }

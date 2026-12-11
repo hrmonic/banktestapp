@@ -8,3 +8,10 @@ coverage
 *.log
 .ci-cd-toolbox-backups
 .ci-cd-toolbox-cache
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/playwright-report

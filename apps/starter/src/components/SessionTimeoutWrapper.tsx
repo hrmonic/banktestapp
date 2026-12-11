@@ -17,17 +17,8 @@ export function SessionTimeoutWrapper({
 }: SessionTimeoutWrapperProps): React.ReactElement {
   const { config } = useClientConfig();
   const { logout, isAuthenticated } = useAuth();
-  const sessionConfig = config?.session;
-  const resolvedConfig =
-    sessionConfig?.idleTimeoutMinutes != null &&
-    sessionConfig?.warningBeforeLogoutSeconds != null
-      ? {
-          idleTimeoutMinutes: sessionConfig.idleTimeoutMinutes,
-          warningBeforeLogoutSeconds: sessionConfig.warningBeforeLogoutSeconds,
-        }
-      : undefined;
   const { showWarning, secondsLeft, extendSession } = useSessionTimeout(
-    resolvedConfig,
+    config?.session,
     logout,
     isAuthenticated
   );

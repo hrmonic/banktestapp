@@ -18,7 +18,7 @@ vi.mock('../src/lib/useClientConfig', () => ({
 }));
 
 describe('App', () => {
-  it("rend au moins l'écran de chargement/config sans crash", () => {
+  it('dirige une session anonyme vers la connexion de démonstration', async () => {
     render(
       <BrowserRouter>
         <AuthProvider>
@@ -30,10 +30,7 @@ describe('App', () => {
     );
 
     expect(
-      screen.getByText(
-        (content) =>
-          content.includes('Chargement') && content.includes('bancaire')
-      )
-    ).toBeInTheDocument();
+      await screen.findByRole('heading', { name: 'Backoffice bancaire démo' })
+    ).toBeVisible();
   });
 });

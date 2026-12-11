@@ -5,8 +5,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../lib/auth/authProvider';
-import { useNavigate } from 'react-router-dom';
-import { Button, Card } from '@bank/ui';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Button } from '@bank/ui';
 import { PROFILE_IDS } from '../lib/security/profilePermissions';
 import {
   getDemoProfileFromStorage,
@@ -18,7 +18,8 @@ export type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
 export default function LoginPage(): React.ReactElement {
   const { t } = useTranslation();
-  const { login, loading } = useAuth();
+  const { login, loading, loginFailed, isAuthenticated, mode } = useAuth();
+  const oidc = mode === 'oidc';
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,9 +28,10 @@ export default function LoginPage(): React.ReactElement {
   const [profile, setProfile] = useState('admin-backoffice');
 
   useEffect(() => {
+    if (oidc) return;
     const stored = getDemoProfileFromStorage();
     if (stored) setProfile(stored);
-  }, []);
+  }, [oidc]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,23 +46,54 @@ export default function LoginPage(): React.ReactElement {
       setDemoProfileInStorage(profile);
       await login({ email, password });
       navigate('/');
-    } catch (err) {
-      console.error(err);
+    } catch {
       setError(t('login.error'));
     }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 px-4 flex items-center justify-center">
-      <div className="w-full max-w-md space-y-6 text-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-            {t('login.title')}
-          </h1>
-          <p className="mt-1 text-sm text-gray-600">{t('login.subtitle')}</p>
-        </div>
+  if (oidc && isAuthenticated) return <Navigate to="/" replace />;
 
-        <Card className="text-left">
+  if (oidc) {
+    return (
+      <main className="bank-login">
+        <section className="bank-panel bank-oidc-login">
+          <h1>{t('login.oidcTitle')}</h1>
+          <p className="bank-body-note mb-4">{t('login.oidcSubtitle')}</p>
+          {(error || loginFailed) && (
+            <p className="mb-4 text-error" role="alert">
+              {t('login.oidcError')}
+            </p>
+          )}
+          <Button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setError(null);
+              void login(undefined).catch(() => setError(t('login.oidcError')));
+            }}
+          >
+            {loading ? t('login.submitting') : t('login.oidcButton')}
+          </Button>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="bank-login">
+      <div className="bank-login-layout">
+        <aside className="bank-login-intro">
+          <div className="bank-brand">
+            <span className="bank-brand-mark" aria-hidden="true">
+              B
+            </span>
+            <strong className="bank-brand-name">Modular BankUI Studio</strong>
+          </div>
+          <p>{t('login.brandDescription')}</p>
+        </aside>
+        <div className="bank-login-content">
+          <h1>{t('login.title')}</h1>
+          <p className="bank-body-note">{t('login.subtitle')}</p>
           <p className="sr-only">
             Les champs Email et Mot de passe sont obligatoires.
           </p>
@@ -187,13 +220,8 @@ export default function LoginPage(): React.ReactElement {
               {loading ? t('login.submitting') : t('login.submit')}
             </Button>
           </form>
-        </Card>
-
-        <p className="text-xs text-slate-500">
-          Cette interface est une démo front-end uniquement. Aucun appel réel à
-          un système bancaire n'est effectué.
-        </p>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

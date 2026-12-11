@@ -8,7 +8,11 @@
 [Quick start](#quick-start) · [Architecture](#architecture) ·
 [Security](#security-and-limitations) · [FAQ](#frequently-asked-questions)
 
+[Live demo](https://hrmonic.github.io/banktestapp/) ·
+[Delivery and verification](docs/delivery.md) · [Security policy](SECURITY.md)
+
 [![Source license](https://img.shields.io/badge/license-custom%20terms-64748b)](LICENSE)
+[![CI](https://github.com/hrmonic/banktestapp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hrmonic/banktestapp/actions/workflows/ci.yml)
 ![Stack](https://img.shields.io/badge/stack-React%20%2F%20TypeScript-475569)
 
 > **Frontend only.** This is a reference implementation of modular
@@ -61,12 +65,12 @@ adapters. It does not include a complete banking backend.
 
 ## Quick start
 
-**Requirements:** Node.js 20 and pnpm 9, matching the existing CI setup.
+**Requirements.** Node.js 24 LTS and pnpm 9.15.1.
 
 ```bash
 git clone https://github.com/hrmonic/banktestapp.git
 cd banktestapp
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm dev
 ```
 
@@ -74,7 +78,9 @@ Useful development commands:
 
 ```bash
 pnpm build
-pnpm exec vitest run
+pnpm verify:dist
+pnpm typecheck
+pnpm test:coverage
 pnpm test:security
 pnpm test:e2e
 ```

@@ -1,6 +1,3 @@
-permissions:
-  contents: read
-
 name: CI
 
 on:
@@ -9,50 +6,130 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CI: 'true'
+  NODE_VERSION: '24.24.0'
+  PNPM_VERSION: '9.15.1'
+
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
+  quality:
+    name: Code, dependencies and build
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: '20.x'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
-          version: 9
-          run_install: false
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Format check
-        run: pnpm format:check
-
-      - name: Unit and integration tests
-        run: pnpm exec vitest run
-
-      - name: Security tests
-        run: pnpm test:security
-
-      - name: Audit dependencies (fail on high/critical)
-        run: pnpm audit --audit-level=high
-
-      - name: E2E tests
-        env:
-          CI: 'true'
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Validate GitHub Actions
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - name: Audit locked dependencies
+        run: pnpm audit --audit-level=moderate
+      - name: Unit, integration, regression and accessibility checks
+        run: pnpm test:coverage
+      - name: Build and verify public artifact
         run: |
-          npx playwright install --with-deps
-          pnpm test:e2e
+          pnpm build
+          pnpm verify:dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: bankui-coverage
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  browser:
+    name: Browser · ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install browser and OS dependencies
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: pnpm exec playwright install --with-deps "$BROWSER"
+      - name: Browser regression tests
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: pnpm test:e2e --project "$BROWSER"
+      - name: Production bundle smoke test
+        env:
+          BANKUI_E2E_PREVIEW: '1'
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          pnpm build
+          pnpm test:e2e smoke.spec.ts --project "$BROWSER"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: bankui-${{ matrix.browser }}-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  container:
+    name: Container runtime and audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build demo container
+        run: docker build --pull --tag bankui-ci .
+      - name: Verify container process, headers, configuration and static assets
+        run: bash scripts/test-demo-container.sh bankui-ci
+      - name: Audit container packages
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: bankui-ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '1'
+      - name: Generate container SBOM
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          skip-setup-trivy: true
+          image-ref: bankui-ci
+          format: cyclonedx
+          output: bankui-sbom.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bankui-container-sbom
+          path: bankui-sbom.cdx.json
+          retention-days: 7

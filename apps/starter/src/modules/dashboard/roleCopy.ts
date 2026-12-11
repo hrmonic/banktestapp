@@ -59,10 +59,22 @@ export const ROLE_COPY: Record<string, RoleCopy> = {
       { label: 'Audit', to: '/audit' },
     ],
   },
+  [PROFILE_IDS.SUPER_ADMIN]: {
+    title: 'Super administrateur',
+    description:
+      'Gérez les utilisateurs et leurs accès, puis consultez le journal des opérations.',
+    actions: [
+      { label: 'Gérer les utilisateurs', to: '/users-roles' },
+      { label: 'Consulter le journal', to: '/audit' },
+    ],
+  },
 };
 
 export function getActiveRole(profile: string | undefined): RoleCopy {
-  if (profile != null && profile in ROLE_COPY) {
+  if (
+    profile != null &&
+    Object.prototype.hasOwnProperty.call(ROLE_COPY, profile)
+  ) {
     return ROLE_COPY[profile];
   }
   return DEFAULT_ROLE;

@@ -1,25 +1,22 @@
-/**
- * Store en mémoire pour oidc-client-ts (tokens jamais persistés).
- * En production, les tokens restent uniquement en mémoire.
- */
 import type { StateStore } from 'oidc-client-ts';
 
-const memory = new Map<string, string>();
-
-export const memoryStateStore: StateStore = {
-  get(key: string): Promise<string | null> {
-    return Promise.resolve(memory.get(key) ?? null);
-  },
-  set(key: string, value: string): Promise<void> {
-    memory.set(key, value);
-    return Promise.resolve();
-  },
-  remove(key: string): Promise<string | null> {
-    const v = memory.get(key) ?? null;
-    memory.delete(key);
-    return Promise.resolve(v);
-  },
-  getAllKeys(): Promise<string[]> {
-    return Promise.resolve([...memory.keys()]);
-  },
-};
+/** Un store distinct par gestionnaire. Aucun jeton ne survit à la page. */
+export function createMemoryStateStore(): StateStore {
+  const values = new Map<string, string>();
+  return {
+    async get(key) {
+      return values.get(key) ?? null;
+    },
+    async set(key, value) {
+      values.set(key, value);
+    },
+    async remove(key) {
+      const value = values.get(key) ?? null;
+      values.delete(key);
+      return value;
+    },
+    async getAllKeys() {
+      return [...values.keys()];
+    },
+  };
+}
